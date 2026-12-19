@@ -1,0 +1,2969 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Q12 — Vector Incentre &amp; Angle Bisector Studio</title>
+
+  <!-- Tailwind CSS with class-based dark mode -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Inter + Noto Sans TC for crisp English & Traditional Chinese -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for crisp LaTeX mathematical rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <!-- Three.js r128 for interactive 3D visualization in Part (b)(i) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    /* Ensure crisp display equations never cause horizontal overflow on mobile */
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.5rem 0.25rem;
+      margin: 0.55rem 0 !important;
+      -webkit-overflow-scrolling: touch;
+    }
+    .katex {
+      font-size: 1.03em;
+    }
+    /* Custom touch-friendly range sliders */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #4f46e5;
+      border: 3px solid #ffffff;
+      box-shadow: 0 1px 6px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #4f46e5;
+      border: 3px solid #ffffff;
+      box-shadow: 0 1px 6px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+    }
+    /* Highlight pulse when step card links to interactive canvas */
+    .step-card {
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease, background-color 0.2s ease;
+    }
+    .step-card.active-step {
+      border-color: #6366f1 !important;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16), 0 10px 25px -5px rgba(79, 70, 229, 0.12);
+    }
+    /* Canvas containers avoid unintended touch scroll while dragging vertices */
+    .interactive-surface {
+      touch-action: pan-y;
+    }
+    .dragging-active {
+      touch-action: none !important;
+      cursor: grabbing !important;
+    }
+    /* Floating HTML labels over Three.js canvas */
+    .label-3d {
+      position: absolute;
+      transform: translate(-50%, -125%);
+      pointer-events: none;
+      white-space: nowrap;
+      font-weight: 700;
+      font-size: 0.72rem;
+      line-height: 1;
+      padding: 3px 6px;
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+      transition: opacity 0.15s ease;
+    }
+    /* Subtle animated background grid for light/dark canvas feel */
+    .dot-bg {
+      background-image: radial-gradient(rgba(100, 116, 139, 0.16) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .dark .dot-bg {
+      background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen antialiased overflow-x-hidden transition-colors duration-200">
+  <!-- Sticky Navigation Header -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200/80 dark:border-slate-800/80">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <!-- Title & Badge -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-teal-500 flex items-center justify-center text-white font-extrabold text-sm sm:text-base shadow-md shrink-0">
+          Q12
+        </div>
+        <div class="min-w-0">
+          <h1 id="header-title" class="text-sm sm:text-lg font-extrabold tracking-tight truncate"></h1>
+          <p id="header-subtitle" class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate"></p>
+        </div>
+      </div>
+
+      <!-- Language Switcher, Dark Mode & Quick Jump -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Prominent EN / Traditional Chinese Toggle Button -->
+        <button id="lang-toggle-btn" type="button"
+          class="inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white shadow-md shadow-indigo-500/20 transition-all cursor-pointer"
+          aria-label="Switch language between English and Traditional Chinese">
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+          </svg>
+          <span id="lang-btn-label">繁體中文</span>
+        </button>
+
+        <!-- Theme Toggle Button -->
+        <button id="theme-toggle-btn" type="button"
+          class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer"
+          title="Toggle light / dark mode" aria-label="Toggle theme">
+          <svg id="theme-icon-moon" class="w-4 h-4 sm:w-5 sm:h-5 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <svg id="theme-icon-sun" class="w-4 h-4 sm:w-5 sm:h-5 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-[1440px] mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+    <!-- Color Legend & Quick Summary Bar -->
+    <section class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 px-4 py-3 shadow-sm">
+      <div id="color-legend" class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium"></div>
+      <div class="flex items-center gap-2">
+        <a href="#interactive-lab" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-xs font-semibold">
+          <span id="jump-lab-text"></span>
+          <span>↓</span>
+        </a>
+        <button id="toggle-all-btn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition cursor-pointer"></button>
+      </div>
+    </section>
+
+    <!-- Primary Responsive Split Grid: Solutions Left / Interactive Animation Studio Right -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left Column: Problem Statement + Full LaTeX Step-by-Step Solutions -->
+      <div class="lg:col-span-6 xl:col-span-6 space-y-4 order-2 lg:order-1">
+        <!-- Problem Statement Card -->
+        <article id="problem-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="px-4 sm:px-5 py-3 bg-gradient-to-r from-indigo-50 via-white to-teal-50 dark:from-indigo-950/50 dark:via-slate-900 dark:to-teal-950/40 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <h2 id="problem-heading" class="text-sm sm:text-base font-bold text-indigo-900 dark:text-indigo-200"></h2>
+            <span id="total-marks-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300"></span>
+          </div>
+          <div id="problem-body" class="p-4 sm:p-5 text-sm leading-relaxed space-y-3 text-slate-700 dark:text-slate-200"></div>
+        </article>
+
+        <!-- Final Answers Quick Strip -->
+        <section id="quick-answers" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></section>
+
+        <!-- Step-by-Step Solutions Container -->
+        <div id="solutions-container" class="space-y-4"></div>
+      </div>
+
+      <!-- Right Column: Sticky Interactive Visualization Studio -->
+      <aside id="interactive-lab" class="lg:col-span-6 xl:col-span-6 lg:sticky lg:top-20 space-y-3 order-1 lg:order-2">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-md overflow-hidden">
+          <!-- Studio Mode Tabs -->
+          <div class="px-3 pt-3 pb-2 bg-slate-50/90 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between gap-2 mb-2 px-1">
+              <h2 id="studio-title" class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span id="studio-title-text"></span>
+              </h2>
+              <span id="studio-hint-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400"></span>
+            </div>
+            <div id="mode-tabs" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="tablist"></div>
+          </div>
+
+          <!-- Viewport Wrapper -->
+          <div class="relative w-full h-[340px] sm:h-[420px] xl:h-[450px] dot-bg bg-slate-50/60 dark:bg-slate-950/60 overflow-hidden select-none">
+            <!-- 2D Interactive Canvas (used by Modes: a1, a2, b2) -->
+            <canvas id="canvas-2d" class="w-full h-full block interactive-surface"></canvas>
+
+            <!-- 3D Three.js Container (used by Mode: b1) -->
+            <div id="canvas-3d-wrap" class="absolute inset-0 hidden">
+              <canvas id="canvas-3d" class="w-full h-full block interactive-surface cursor-grab"></canvas>
+              <div id="labels-3d-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+            </div>
+
+            <!-- Subtle Top-Left Dynamic Formula Overlay -->
+            <div id="canvas-overlay" class="absolute top-2.5 left-2.5 max-w-[92%] sm:max-w-[78%] pointer-events-none">
+              <div id="canvas-overlay-box" class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm border border-slate-200/80 dark:border-slate-700/80 rounded-xl px-3 py-2 shadow-sm text-xs leading-snug text-slate-800 dark:text-slate-100"></div>
+            </div>
+
+            <!-- Fallback notice if Three.js CDN blocked -->
+            <div id="three-fallback-badge" class="hidden absolute bottom-2.5 right-2.5 text-[10px] font-semibold px-2 py-1 rounded-md bg-amber-100/90 dark:bg-amber-900/80 text-amber-800 dark:text-amber-200"></div>
+          </div>
+
+          <!-- Dynamic Playback & Interactive Controls -->
+          <div id="studio-controls" class="p-3 sm:p-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 space-y-3"></div>
+        </div>
+
+        <!-- Live Computed Metrics Strip (Barycentric / Side Lengths / Cross Product Readout) -->
+        <div id="live-metrics-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm"></div>
+      </aside>
+    </div>
+
+    <!-- Subtle Footer -->
+    <footer class="text-center text-xs text-slate-400 dark:text-slate-500 pt-2 pb-6">
+      <span id="footer-text"></span>
+    </footer>
+  </main>
+
+  <!-- Toast Notification (replaces alert()) -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-slate-900 dark:bg-indigo-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <script>
+    // =========================================================================
+    // 1. EXACT MATHEMATICAL CONSTANTS FOR PART (b)
+    // =========================================================================
+    const PART_B = {
+      A: { x: 35, y: 9, z: 1 },
+      B: { x: 40, y: -3, z: 1 },
+      C: { x: 0, y: -3, z: 1 },
+      a: 40, // |BC|
+      b: 37, // |AC|
+      c: 13, // |AB|
+      sum: 90,
+      D: { x: 148 / 5, y: -3, z: 1 },          // (29.6, -3, 1)
+      E: { x: 1400 / 53, y: 321 / 53, z: 1 },  // (~26.415, ~6.057, 1)
+      I: { x: 32, y: 7 / 3, z: 1 },            // (32, 7/3, 1)
+      T_AB: { x: 480 / 13, y: 57 / 13, z: 1 }, // foot of I on AB
+      T_BC: { x: 32, y: -3, z: 1 },            // foot of I on BC
+      T_AC: { x: 1120 / 37, y: 273 / 37, z: 1 }, // foot of I on AC
+      r: 16 / 3,                               // Exact inradius
+      crossMag: 208 / 3                        // |AI x AB|
+    };
+
+    // Normalized 2D preset matching Part (b)'s exact triangle shape (a=40, b=37, c=13)
+    const TRI_PRESETS = {
+      partb: {
+        O: { x: -4.2, y: -2.2 },
+        A: { x: 3.1, y: 2.3 },
+        B: { x: 4.3, y: -1.1 },
+        C: { x: -3.2, y: -1.1 }
+      },
+      equilateral: {
+        O: { x: -4.0, y: -2.3 },
+        A: { x: 0.2, y: 2.65 },
+        B: { x: 3.25, y: -1.55 },
+        C: { x: -2.85, y: -1.55 }
+      },
+      right: {
+        O: { x: -4.1, y: -2.2 },
+        A: { x: -2.3, y: 2.4 },
+        B: { x: 3.5, y: -1.5 },
+        C: { x: -2.3, y: -1.5 }
+      }
+    };
+
+    // Use exact affine mapping of Part (b) coordinates into canvas world coordinates for default preset
+    function getPartBMapped2D() {
+      // Scale factor 0.19 around center (20, 3)
+      const cx = 20, cy = 2.5, s = 0.19;
+      return {
+        O: { x: (0 - cx) * s - 0.1, y: (0 - cy) * s - 0.7 },
+        A: { x: (35 - cx) * s, y: (9 - cy) * s + 0.5 },
+        B: { x: (40 - cx) * s, y: (-3 - cy) * s + 0.5 },
+        C: { x: (0 - cx) * s, y: (-3 - cy) * s + 0.5 }
+      };
+    }
+
+    // Check default coordinates so O, A, B, C fit cleanly inside world bounds [-5.4..5.4, -3.2..3.2]
+    const EXACT_PARTB_2D = (() => {
+      const cx = 20, cy = 2.0, s = 0.20;
+      return {
+        O: { x: (0 - cx) * s, y: (0 - cy) * s - 0.3 }, // (-4, -0.7) -> visible and clean
+        A: { x: (35 - cx) * s, y: (9 - cy) * s + 0.4 }, // (3, 1.8)
+        B: { x: (40 - cx) * s, y: (-3 - cy) * s + 0.4 }, // (4, -0.6)
+        C: { x: (0 - cx) * s, y: (-3 - cy) * s + 0.4 }   // (-4, -0.6) -> offset O slightly lower
+      };
+    })();
+    EXACT_PARTB_2D.O = { x: -4.2, y: -2.1 };
+    // Make A,B,C strictly proportional to (35,9), (40,-3), (0,-3)
+    (() => {
+      const s = 0.205, ox = -3.8, oy = -0.35;
+      EXACT_PARTB_2D.A = { x: ox + 35 * s, y: oy + 9 * s };
+      EXACT_PARTB_2D.B = { x: ox + 40 * s, y: oy + (-3) * s };
+      EXACT_PARTB_2D.C = { x: ox + 0 * s, y: oy + (-3) * s };
+      EXACT_PARTB_2D.O = { x: ox + 0 * s, y: oy + (-9.2) * s };
+    })();
+
+    // =========================================================================
+    // 2. BILINGUAL CONTENT DICTIONARY (EN & Traditional Chinese / 繁體中文)
+    // Using String.raw so LaTeX single backslashes remain pristine!
+    // =========================================================================
+    const I18N = {
+      en: {
+        headerTitle: 'Vector Incentre & Angle Bisector Studio',
+        headerSubtitle: 'Question 12 — Full LaTeX Proofs & Interactive Animations (HKDSE M2 Style)',
+        langBtnLabel: '繁體中文',
+        jumpLab: 'Jump to Interactive Studio',
+        expandAll: 'Expand All Notes',
+        collapseAll: 'Collapse All Notes',
+        studioTitle: 'Interactive Animation Studio',
+        footerText: 'Interactive Mathematics Studio · All expressions rendered with KaTeX · Drag vertices or tilt 3D plane to explore.',
+        totalMarks: '12 marks total',
+        problemHeading: 'Question 12 — Problem Statement',
+        legendItems: [
+          { color: '#e11d48', label: String.raw`Vertex $A$ / $\overrightarrow{OA}$` },
+          { color: '#2563eb', label: String.raw`Vertex $B$ / $\overrightarrow{OB}$` },
+          { color: '#059669', label: String.raw`Vertex $C$ / $\overrightarrow{OC}$` },
+          { color: '#d97706', label: String.raw`Bisector $AD$ / $D$` },
+          { color: '#7c3aed', label: String.raw`Bisector $BE$ / $E$` },
+          { color: '#0d9488', label: String.raw`Incentre $J, I$ / $r$` }
+        ],
+        problemHTML: String.raw`
+          <p class="font-medium text-slate-900 dark:text-slate-100">
+            <strong>12.</strong> Consider $\triangle ABC$. Denote the origin by $O$.
+          </p>
+          <div class="pl-3 sm:pl-4 border-l-2 border-indigo-200 dark:border-indigo-800 space-y-2.5">
+            <p>
+              <strong>(a)</strong> Let $D$ be a point lying on $BC$ such that $AD$ is the angle bisector of $\angle BAC$. Define $BC = a$, $AC = b$ and $AB = c$.
+            </p>
+            <div class="pl-3 space-y-2">
+              <p><strong>(i)</strong> Using the fact that $BD : DC = c : b$, prove that
+                $$\overrightarrow{AD} = -\overrightarrow{OA} + \frac{b}{b+c}\overrightarrow{OB} + \frac{c}{b+c}\overrightarrow{OC}.$$
+              </p>
+              <p><strong>(ii)</strong> Let $E$ be a point lying on $AC$ such that $BE$ is the angle bisector of $\angle ABC$. Define
+                $$\overrightarrow{OJ} = \frac{a}{a+b+c}\overrightarrow{OA} + \frac{b}{a+b+c}\overrightarrow{OB} + \frac{c}{a+b+c}\overrightarrow{OC}.$$
+                Prove that $J$ lies on $AD$. Hence, deduce that $AD$ and $BE$ intersect at $J$.
+                <span class="inline-block ml-1 text-xs font-bold text-slate-500 dark:text-slate-400">(7 marks)</span>
+              </p>
+            </div>
+          </div>
+          <div class="pl-3 sm:pl-4 border-l-2 border-teal-200 dark:border-teal-800 space-y-2">
+            <p>
+              <strong>(b)</strong> Suppose that $\overrightarrow{OA} = 35\mathbf{i} + 9\mathbf{j} + \mathbf{k}$, $\overrightarrow{OB} = 40\mathbf{i} - 3\mathbf{j} + \mathbf{k}$ and $\overrightarrow{OC} = -3\mathbf{j} + \mathbf{k}$. Let $I$ be the incentre of $\triangle ABC$.
+            </p>
+            <div class="pl-3 space-y-1.5">
+              <p><strong>(i)</strong> Find $\overrightarrow{OI}$.</p>
+              <p><strong>(ii)</strong> By considering $\overrightarrow{AI} \times \overrightarrow{AB}$, find the radius of the inscribed circle of $\triangle ABC$.
+                <span class="inline-block ml-1 text-xs font-bold text-slate-500 dark:text-slate-400">(5 marks)</span>
+              </p>
+            </div>
+          </div>
+        `,
+        quickAnswers: [
+          {
+            badge: String.raw`Part (b)(i) · Incentre`,
+            color: 'indigo',
+            tex: String.raw`\overrightarrow{OI} = 32\mathbf{i} + \frac{7}{3}\mathbf{j} + \mathbf{k}`
+          },
+          {
+            badge: String.raw`Part (b)(ii) · Inradius`,
+            color: 'teal',
+            tex: String.raw`r = \frac{16}{3}`
+          }
+        ],
+        tabs: [
+          { id: 'a1', short: '(a)(i)', desc: 'Section Formula' },
+          { id: 'a2', short: '(a)(ii)', desc: 'Incentre J' },
+          { id: 'b1', short: '(b)(i)', desc: '3D Space' },
+          { id: 'b2', short: '(b)(ii)', desc: 'Cross & Radius' }
+        ],
+        hints: {
+          a1: 'Drag O, A, B, C!',
+          a2: 'Drag A, B, C & sliders!',
+          b1: 'Drag to orbit 3D!',
+          b2: 'Shear & Tilt in 3D!'
+        },
+        controls: {
+          play: 'Play Animation',
+          pause: 'Pause',
+          replay: 'Replay',
+          stage: 'Animation Stage',
+          resetPartB: 'Part (b) Shape',
+          equilateral: 'Equilateral',
+          rightTri: 'Right △',
+          showCF: 'Show 3rd bisector CF',
+          showCircle: 'Show Incircle',
+          showDropLines: 'Drop lines to z = 0',
+          exaggerateZ: 'Exaggerate Z (×5)',
+          view3D: '3D Orbit',
+          viewTop: 'Top (xy)',
+          viewSide: 'Side (z=1)',
+          kASlider: String.raw`Slide $P$ on $AD$: $\overrightarrow{AP} = k_A \overrightarrow{AD}$`,
+          kBSlider: String.raw`Slide $Q$ on $BE$: $\overrightarrow{BQ} = k_B \overrightarrow{BE}$`,
+          lockJ: 'Snap to J',
+          shearSlider: 'Shear Parallelogram → Rectangle',
+          tiltSlider: String.raw`3D Plane Tilt ($\mathbf{k}$ vector)`,
+          stageLabelsA1: ['Setup', 'Ratio BD:DC', 'Section Formula', 'Subtract OA'],
+          stageLabelsA2: ['Bisectors', 'Slide Along AD', 'Slide Along BE', 'Intersection J'],
+          stageLabelsB1: ['Plot A, B, C', 'Compute Sides', 'Weighted Sum', 'Incentre I'],
+          stageLabelsB2: ['Vectors AI, AB', 'Parallelogram', 'Shear → Rect', 'Inradius r'],
+          fallbackNotice: 'Software 3D renderer active',
+          metricsTitleA1: 'Live Triangle Ratios (Draggable)',
+          metricsTitleA2: 'Live Barycentric Weights of J',
+          metricsTitleB1: 'Exact Coordinates in Plane z = 1',
+          metricsTitleB2: 'Cross Product & Inradius Calculation',
+          collinearLock: 'Exact match! P = J',
+          collinearLockB: 'Exact match! Q = J'
+        },
+        solutions: [
+          {
+            id: 'step-a1',
+            mode: 'a1',
+            targetStage: 3,
+            badge: 'Part (a)(i)',
+            marks: '2 marks',
+            accent: 'amber',
+            title: String.raw`Apply the Section Formula to Express $\overrightarrow{AD}$`,
+            summary: String.raw`Use $BD : DC = c : b$ to find $\overrightarrow{OD}$, then compute $\overrightarrow{AD} = \overrightarrow{OD} - \overrightarrow{OA}$.`,
+            body: String.raw`
+              <p><strong>Step 1 — Position vector of $D$:</strong></p>
+              <p>Since $D$ lies on the line segment $BC$ such that $BD : DC = c : b$, by the section formula:</p>
+              $$\overrightarrow{OD} = \frac{b\,\overrightarrow{OB} + c\,\overrightarrow{OC}}{b + c} = \frac{b}{b+c}\overrightarrow{OB} + \frac{c}{b+c}\overrightarrow{OC}$$
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                (Alternative verification: $\overrightarrow{BD} = \frac{c}{b+c}\overrightarrow{BC} \implies \overrightarrow{OD} - \overrightarrow{OB} = \frac{c}{b+c}(\overrightarrow{OC} - \overrightarrow{OB}) \implies \overrightarrow{OD} = \frac{b}{b+c}\overrightarrow{OB} + \frac{c}{b+c}\overrightarrow{OC}$.)
+              </p>
+              <p><strong>Step 2 — Express $\overrightarrow{AD}$ using vector subtraction:</strong></p>
+              $$\begin{aligned}
+              \overrightarrow{AD} &= \overrightarrow{OD} - \overrightarrow{OA} \\
+              &= -\overrightarrow{OA} + \frac{b}{b+c}\overrightarrow{OB} + \frac{c}{b+c}\overrightarrow{OC} \qquad \square
+              \end{aligned}$$
+            `,
+            noteTitle: 'Exam Tip & Intuition',
+            note: String.raw`Notice the <strong>cross-multiplication pattern</strong> in the section formula: when $BD : DC = c : b$, the coefficient of $\overrightarrow{OB}$ is $\frac{b}{b+c}$ (the <em>far</em> ratio $b$), and the coefficient of $\overrightarrow{OC}$ is $\frac{c}{b+c}$ (the <em>far</em> ratio $c$). When $B$ is closer to $D$ ($c < b$), $D$ pulls closer to $B$, so $\overrightarrow{OB}$ gets the larger weight! Also, check the sum of coefficients in $\overrightarrow{OD}$: $\frac{b}{b+c} + \frac{c}{b+c} = 1$.`
+          },
+          {
+            id: 'step-a2-1',
+            mode: 'a2',
+            targetStage: 1,
+            badge: 'Part (a)(ii) · Step 1',
+            marks: '3 marks',
+            accent: 'violet',
+            title: String.raw`Prove That $J$ Lies on the Segment $AD$`,
+            summary: String.raw`Express $\overrightarrow{AJ}$ as a positive scalar multiple (strictly between $0$ and $1$) of $\overrightarrow{AD}$.`,
+            body: String.raw`
+              <p>We are given that</p>
+              $$\overrightarrow{OJ} = \frac{a}{a+b+c}\overrightarrow{OA} + \frac{b}{a+b+c}\overrightarrow{OB} + \frac{c}{a+b+c}\overrightarrow{OC}.$$
+              <p>Compute $\overrightarrow{AJ}$ by subtracting $\overrightarrow{OA}$:</p>
+              $$\begin{aligned}
+              \overrightarrow{AJ} &= \overrightarrow{OJ} - \overrightarrow{OA} \\
+              &= \left(\frac{a}{a+b+c} - 1\right)\overrightarrow{OA} + \frac{b}{a+b+c}\overrightarrow{OB} + \frac{c}{a+b+c}\overrightarrow{OC} \\
+              &= -\frac{b+c}{a+b+c}\overrightarrow{OA} + \frac{b}{a+b+c}\overrightarrow{OB} + \frac{c}{a+b+c}\overrightarrow{OC}
+              \end{aligned}$$
+              <p>Factor out $\dfrac{b+c}{a+b+c}$ (valid since side lengths $a, b, c > 0$, so $b+c > 0$):</p>
+              $$\overrightarrow{AJ} = \frac{b+c}{a+b+c}\left(-\overrightarrow{OA} + \frac{b}{b+c}\overrightarrow{OB} + \frac{c}{b+c}\overrightarrow{OC}\right)$$
+              <p>By part <strong>(a)(i)</strong>, the bracketed expression is precisely $\overrightarrow{AD}$. Hence:</p>
+              $$\overrightarrow{AJ} = \frac{b+c}{a+b+c}\,\overrightarrow{AD}$$
+              <p>Since $a, b, c > 0$, we have $0 < \dfrac{b+c}{a+b+c} < 1$. Therefore, $A$, $J$, and $D$ are collinear, and <strong>$J$ lies on the line segment $AD$</strong>.</p>
+            `,
+            noteTitle: 'Why state $0 < \\frac{b+c}{a+b+c} < 1$?',
+            note: String.raw`Writing only $\overrightarrow{AJ} = k\overrightarrow{AD}$ proves $J$ lies on the <em>infinite straight line</em> through $A$ and $D$. Explicitly showing $0 < \frac{b+c}{a+b+c} < 1$ guarantees $J$ lies strictly <em>between</em> $A$ and $D$ — i.e., inside the segment $AD$ (and inside $\triangle ABC$)!`
+          },
+          {
+            id: 'step-a2-2',
+            mode: 'a2',
+            targetStage: 3,
+            badge: 'Part (a)(ii) · Step 2',
+            marks: '2 marks',
+            accent: 'teal',
+            title: String.raw`Deduce That $AD$ and $BE$ Intersect at $J$`,
+            summary: String.raw`Use symmetry of the formula for $\overrightarrow{OJ}$ to show $J$ also lies on $BE$, making $J$ their unique intersection.`,
+            body: String.raw`
+              <p>Because $BE$ is the angle bisector of $\angle ABC$ with $E$ lying on $AC$, we have $AE : EC = AB : BC = c : a$. By a result completely analogous to part <strong>(a)(i)</strong> (interchanging $A \leftrightarrow B$, $a \leftrightarrow b$, and $D \leftrightarrow E$):</p>
+              $$\overrightarrow{BE} = \frac{a}{a+c}\overrightarrow{OA} - \overrightarrow{OB} + \frac{c}{a+c}\overrightarrow{OC}.$$
+              <p>Similarly, rewriting $\overrightarrow{BJ} = \overrightarrow{OJ} - \overrightarrow{OB}$ yields:</p>
+              $$\begin{aligned}
+              \overrightarrow{BJ} &= \frac{a}{a+b+c}\overrightarrow{OA} - \frac{a+c}{a+b+c}\overrightarrow{OB} + \frac{c}{a+b+c}\overrightarrow{OC} \\
+              &= \frac{a+c}{a+b+c}\left(\frac{a}{a+c}\overrightarrow{OA} - \overrightarrow{OB} + \frac{c}{a+c}\overrightarrow{OC}\right) \\
+              &= \frac{a+c}{a+b+c}\,\overrightarrow{BE}.
+              \end{aligned}$$
+              <p>Since $0 < \dfrac{a+c}{a+b+c} < 1$, <strong>$J$ also lies on the line segment $BE$</strong>.</p>
+              <p>Because $A, B, C$ are non-collinear vertices of $\triangle ABC$, the segments $AD$ and $BE$ are distinct and cannot be parallel (they intersect uniquely). Since $J$ lies on both $AD$ and $BE$, we conclude that <strong>$AD$ and $BE$ intersect at $J$</strong>. $\quad \square$</p>
+            `,
+            noteTitle: 'Connection to Part (b)',
+            note: String.raw`By complete symmetry, $J$ also lies on the third angle bisector $CF$! That means $J$ is always the <strong>incentre</strong> of $\triangle ABC$, and its position vector formula $\overrightarrow{OI} = \frac{a\overrightarrow{OA} + b\overrightarrow{OB} + c\overrightarrow{OC}}{a+b+c}$ is a classic weighted average weighted by the <em>opposite</em> side lengths.`
+          },
+          {
+            id: 'step-b1',
+            mode: 'b1',
+            targetStage: 3,
+            badge: 'Part (b)(i)',
+            marks: '2–3 marks',
+            accent: 'indigo',
+            title: String.raw`Compute Side Lengths $a, b, c$ and Find $\overrightarrow{OI}$`,
+            summary: String.raw`Find $a=40, b=37, c=13$, then substitute into the incentre formula from (a)(ii).`,
+            body: String.raw`
+              <p>Since the incentre $I$ is the intersection of the angle bisectors $AD$ and $BE$, part <strong>(a)(ii)</strong> gives $I = J$, so:</p>
+              $$\overrightarrow{OI} = \frac{a}{a+b+c}\overrightarrow{OA} + \frac{b}{a+b+c}\overrightarrow{OB} + \frac{c}{a+b+c}\overrightarrow{OC}.$$
+              <p>First, find the three side vectors and their lengths:</p>
+              $$\begin{aligned}
+              \overrightarrow{BC} &= \overrightarrow{OC} - \overrightarrow{OB} = (-3\mathbf{j} + \mathbf{k}) - (40\mathbf{i} - 3\mathbf{j} + \mathbf{k}) = -40\mathbf{i} \\
+              &\implies a = |\overrightarrow{BC}| = \sqrt{(-40)^2} = 40
+              \end{aligned}$$
+              $$\begin{aligned}
+              \overrightarrow{AC} &= \overrightarrow{OC} - \overrightarrow{OA} = (-3\mathbf{j} + \mathbf{k}) - (35\mathbf{i} + 9\mathbf{j} + \mathbf{k}) = -35\mathbf{i} - 12\mathbf{j} \\
+              &\implies b = |\overrightarrow{AC}| = \sqrt{(-35)^2 + (-12)^2} = \sqrt{1225 + 144} = \sqrt{1369} = 37
+              \end{aligned}$$
+              $$\begin{aligned}
+              \overrightarrow{AB} &= \overrightarrow{OB} - \overrightarrow{OA} = (40\mathbf{i} - 3\mathbf{j} + \mathbf{k}) - (35\mathbf{i} + 9\mathbf{j} + \mathbf{k}) = 5\mathbf{i} - 12\mathbf{j} \\
+              &\implies c = |\overrightarrow{AB}| = \sqrt{5^2 + (-12)^2} = \sqrt{25 + 144} = \sqrt{169} = 13
+              \end{aligned}$$
+              <p>Notice the perimeter is $a + b + c = 40 + 37 + 13 = 90$. Substituting into the formula:</p>
+              $$\begin{aligned}
+              \overrightarrow{OI} &= \frac{40(35\mathbf{i} + 9\mathbf{j} + \mathbf{k}) + 37(40\mathbf{i} - 3\mathbf{j} + \mathbf{k}) + 13(-3\mathbf{j} + \mathbf{k})}{90} \\
+              &= \frac{(1400 + 1480)\mathbf{i} + (360 - 111 - 39)\mathbf{j} + (40 + 37 + 13)\mathbf{k}}{90} \\
+              &= \frac{2880\mathbf{i} + 210\mathbf{j} + 90\mathbf{k}}{90} \\
+              &= 32\mathbf{i} + \frac{7}{3}\mathbf{j} + \mathbf{k}
+              \end{aligned}$$
+            `,
+            noteTitle: 'Nice Number Check!',
+            note: String.raw`Both triangles formed by dropping the altitude from $A(35,9,1)$ to $BC$ ($y=-3, z=1$) are famous Pythagorean triples: $(5, 12, 13)$ and $(12, 35, 37)$! Also notice $A, B, C$ all have $z = 1$, so the entire triangle and its incentre $I$ lie flat in the horizontal plane $z = 1$. Try toggling <strong>Exaggerate Z (×5)</strong> in the 3D viewer!`
+          },
+          {
+            id: 'step-b2',
+            mode: 'b2',
+            targetStage: 3,
+            badge: 'Part (b)(ii)',
+            marks: '2–3 marks',
+            accent: 'teal',
+            title: String.raw`Evaluate $\overrightarrow{AI} \times \overrightarrow{AB}$ and Deduce the Inradius $r$`,
+            summary: String.raw`Use $|\overrightarrow{AI} \times \overrightarrow{AB}| = |\overrightarrow{AB}|\,r$ to compute the exact radius $r = \frac{16}{3}$.`,
+            body: String.raw`
+              <p><strong>Step 1 — Find $\overrightarrow{AI}$:</strong></p>
+              $$\overrightarrow{AI} = \overrightarrow{OI} - \overrightarrow{OA} = \left(32\mathbf{i} + \frac{7}{3}\mathbf{j} + \mathbf{k}\right) - (35\mathbf{i} + 9\mathbf{j} + \mathbf{k}) = -3\mathbf{i} - \frac{20}{3}\mathbf{j}$$
+              <p>Recall from part (b)(i) that $\overrightarrow{AB} = 5\mathbf{i} - 12\mathbf{j}$ and $|\overrightarrow{AB}| = 13$.</p>
+              <p><strong>Step 2 — Compute the cross product $\overrightarrow{AI} \times \overrightarrow{AB}$:</strong></p>
+              $$\begin{aligned}
+              \overrightarrow{AI} \times \overrightarrow{AB} &= \begin{vmatrix} \mathbf{i} & \mathbf{j} & \mathbf{k} \\ -3 & -\frac{20}{3} & 0 \\ 5 & -12 & 0 \end{vmatrix} \\
+              &= \left[(-3)(-12) - \left(-\frac{20}{3}\right)(5)\right]\mathbf{k} \\
+              &= \left(36 + \frac{100}{3}\right)\mathbf{k} \\
+              &= \frac{208}{3}\mathbf{k}
+              \end{aligned}$$
+              <p>Taking the magnitude gives the area of the parallelogram spanned by $\overrightarrow{AI}$ and $\overrightarrow{AB}$:</p>
+              $$\left|\overrightarrow{AI} \times \overrightarrow{AB}\right| = \frac{208}{3}$$
+              <p><strong>Step 3 — Find the inscribed circle radius $r$:</strong></p>
+              <p>Let $\theta$ be the angle between $\overrightarrow{AI}$ and $\overrightarrow{AB}$. Because the inscribed circle is tangent to side $AB$, its radius $r$ equals the perpendicular distance from $I$ to $AB$, i.e., $r = |\overrightarrow{AI}|\sin\theta$.</p>
+              $$\begin{aligned}
+              r = |\overrightarrow{AI}|\sin\theta &= \frac{|\overrightarrow{AI}||\overrightarrow{AB}|\sin\theta}{|\overrightarrow{AB}|} \\
+              &= \frac{\left|\overrightarrow{AI} \times \overrightarrow{AB}\right|}{|\overrightarrow{AB}|} \\
+              &= \frac{\;208/3\;}{13} = \frac{16}{3}
+              \end{aligned}$$
+              <p>Hence, the radius of the inscribed circle of $\triangle ABC$ is $\dfrac{16}{3}$ units.</p>
+            `,
+            noteTitle: 'Independent Double Check!',
+            note: String.raw`We can verify $r = \frac{16}{3}$ in two quick ways:
+            <br/>1. <strong>Area formula $r = \frac{\Delta}{s}$:</strong> Base $BC = 40$, height $= 9 - (-3) = 12 \implies \Delta = \frac{1}{2}(40)(12) = 240$. Semiperimeter $s = \frac{90}{2} = 45 \implies r = \frac{240}{45} = \frac{16}{3}$!
+            <br/>2. <strong>Distance to $BC$ ($y=-3, z=1$):</strong> $\frac{7}{3} - (-3) = \frac{16}{3}$! Notice how the <strong>Shear Parallelogram → Rectangle</strong> animation shows why the parallelogram area divided by base $|\overrightarrow{AB}|$ yields $r$ directly.`
+          }
+        ]
+      },
+
+      zh: {
+        headerTitle: '向量內心與角平分線互動工作室',
+        headerSubtitle: '第 12 題 — 完整 LaTeX 證明步驟與互動動畫（HKDSE M2 題型）',
+        langBtnLabel: 'English',
+        jumpLab: '前往互動動畫區',
+        expandAll: '展開所有備註',
+        collapseAll: '收合所有備註',
+        studioTitle: '互動動畫實驗室',
+        footerText: '互動數學工作室 · 所有數學算式以 KaTeX 呈現 · 拖曳頂點或傾斜 3D 平面即可探索幾何意義。',
+        totalMarks: '共 12 分',
+        problemHeading: '第 12 題 — 題目內容',
+        legendItems: [
+          { color: '#e11d48', label: String.raw`頂點 $A$ / $\overrightarrow{OA}$` },
+          { color: '#2563eb', label: String.raw`頂點 $B$ / $\overrightarrow{OB}$` },
+          { color: '#059669', label: String.raw`頂點 $C$ / $\overrightarrow{OC}$` },
+          { color: '#d97706', label: String.raw`角平分線 $AD$ / $D$` },
+          { color: '#7c3aed', label: String.raw`角平分線 $BE$ / $E$` },
+          { color: '#0d9488', label: String.raw`內心 $J, I$ / 半徑 $r$` }
+        ],
+        problemHTML: String.raw`
+          <p class="font-medium text-slate-900 dark:text-slate-100">
+            <strong>12.</strong> 考慮 $\triangle ABC$，以 $O$ 表示原點。
+          </p>
+          <div class="pl-3 sm:pl-4 border-l-2 border-indigo-200 dark:border-indigo-800 space-y-2.5">
+            <p>
+              <strong>(a)</strong> 設 $D$ 為 $BC$ 上的一點，使得 $AD$ 為 $\angle BAC$ 的角平分線。定義 $BC = a$、$AC = b$ 及 $AB = c$。
+            </p>
+            <div class="pl-3 space-y-2">
+              <p><strong>(i)</strong> 利用 $BD : DC = c : b$ 這一事實，證明
+                $$\overrightarrow{AD} = -\overrightarrow{OA} + \frac{b}{b+c}\overrightarrow{OB} + \frac{c}{b+c}\overrightarrow{OC}.$$
+              </p>
+              <p><strong>(ii)</strong> 設 $E$ 為 $AC$ 上的一點，使得 $BE$ 為 $\angle ABC$ 的角平分線。定義
+                $$\overrightarrow{OJ} = \frac{a}{a+b+c}\overrightarrow{OA} + \frac{b}{a+b+c}\overrightarrow{OB} + \frac{c}{a+b+c}\overrightarrow{OC}.$$
+                證明 $J$ 位於 $AD$ 上。由此，推論 $AD$ 與 $BE$ 相交於 $J$。
+                <span class="inline-block ml-1 text-xs font-bold text-slate-500 dark:text-slate-400">（7 分）</span>
+              </p>
+            </div>
+          </div>
+          <div class="pl-3 sm:pl-4 border-l-2 border-teal-200 dark:border-teal-800 space-y-2">
+            <p>
+              <strong>(b)</strong> 假設 $\overrightarrow{OA} = 35\mathbf{i} + 9\mathbf{j} + \mathbf{k}$、$\overrightarrow{OB} = 40\mathbf{i} - 3\mathbf{j} + \mathbf{k}$ 及 $\overrightarrow{OC} = -3\mathbf{j} + \mathbf{k}$。設 $I$ 為 $\triangle ABC$ 的內心。
+            </p>
+            <div class="pl-3 space-y-1.5">
+              <p><strong>(i)</strong> 求 $\overrightarrow{OI}$。</p>
+              <p><strong>(ii)</strong> 透過考慮 $\overrightarrow{AI} \times \overrightarrow{AB}$，求 $\triangle ABC$ 的內切圓半徑。
+                <span class="inline-block ml-1 text-xs font-bold text-slate-500 dark:text-slate-400">（5 分）</span>
+              </p>
+            </div>
+          </div>
+        `,
+        quickAnswers: [
+          {
+            badge: String.raw`(b)(i) 內心位置向量`,
+            color: 'indigo',
+            tex: String.raw`\overrightarrow{OI} = 32\mathbf{i} + \frac{7}{3}\mathbf{j} + \mathbf{k}`
+          },
+          {
+            badge: String.raw`(b)(ii) 內切圓半徑`,
+            color: 'teal',
+            tex: String.raw`r = \frac{16}{3}`
+          }
+        ],
+        tabs: [
+          { id: 'a1', short: '(a)(i)', desc: '分點公式' },
+          { id: 'a2', short: '(a)(ii)', desc: '內心 J' },
+          { id: 'b1', short: '(b)(i)', desc: '3D 空間' },
+          { id: 'b2', short: '(b)(ii)', desc: '向量積與半徑' }
+        ],
+        hints: {
+          a1: '可拖曳 O, A, B, C！',
+          a2: '可拖曳頂點及滑桿！',
+          b1: '拖曳以旋轉 3D 視角！',
+          b2: '推移變形與 3D 傾斜！'
+        },
+        controls: {
+          play: '播放動畫',
+          pause: '暫停',
+          replay: '重播',
+          stage: '動畫階段',
+          resetPartB: '(b) 題三角形',
+          equilateral: '等邊三角形',
+          rightTri: '直角三角形',
+          showCF: '顯示第三條角平分線 CF',
+          showCircle: '顯示內切圓',
+          showDropLines: '投射至 z = 0 平面',
+          exaggerateZ: '放大 Z 軸 (×5)',
+          view3D: '3D 透視',
+          viewTop: '俯視 (xy)',
+          viewSide: '側視 (z=1)',
+          kASlider: String.raw`沿 $AD$ 移動 $P$：$\overrightarrow{AP} = k_A \overrightarrow{AD}$`,
+          kBSlider: String.raw`沿 $BE$ 移動 $Q$：$\overrightarrow{BQ} = k_B \overrightarrow{BE}$`,
+          lockJ: '對齊至 J',
+          shearSlider: '推移變形：平行四邊形 → 長方形',
+          tiltSlider: String.raw`3D 平面傾角（觀察 $\mathbf{k}$ 向量）`,
+          stageLabelsA1: ['幾何設定', '比例 BD:DC', '分點公式', '減去 OA'],
+          stageLabelsA2: ['兩條平分線', '沿 AD 移動', '沿 BE 移動', '交點 J'],
+          stageLabelsB1: ['標出 A, B, C', '計算邊長', '加權平均', '內心 I'],
+          stageLabelsB2: ['向量 AI, AB', '平行四邊形', '推移→長方形', '內切圓半徑 r'],
+          fallbackNotice: '已啟用 3D 繪圖備援模式',
+          metricsTitleA1: '即時邊長比例（可拖曳頂點）',
+          metricsTitleA2: '即時重心坐標權重（J 點）',
+          metricsTitleB1: 'z = 1 平面上的精確坐標',
+          metricsTitleB2: '向量積與內切圓半徑驗算',
+          collinearLock: '完全重合！P = J',
+          collinearLockB: '完全重合！Q = J'
+        },
+        solutions: [
+          {
+            id: 'step-a1',
+            mode: 'a1',
+            targetStage: 3,
+            badge: '第 (a)(i) 題',
+            marks: '2 分',
+            accent: 'amber',
+            title: String.raw`利用分點公式表示 $\overrightarrow{AD}$`,
+            summary: String.raw`先由 $BD : DC = c : b$ 寫出 $\overrightarrow{OD}$，再以 $\overrightarrow{AD} = \overrightarrow{OD} - \overrightarrow{OA}$ 得證。`,
+            body: String.raw`
+              <p><strong>步驟 1 — 求 $D$ 的位置向量：</strong></p>
+              <p>由於 $D$ 位於線段 $BC$ 上且 $BD : DC = c : b$，根據分點公式：</p>
+              $$\overrightarrow{OD} = \frac{b\,\overrightarrow{OB} + c\,\overrightarrow{OC}}{b + c} = \frac{b}{b+c}\overrightarrow{OB} + \frac{c}{b+c}\overrightarrow{OC}$$
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                （另一推導方法：$\overrightarrow{BD} = \frac{c}{b+c}\overrightarrow{BC} \implies \overrightarrow{OD} - \overrightarrow{OB} = \frac{c}{b+c}(\overrightarrow{OC} - \overrightarrow{OB}) \implies \overrightarrow{OD} = \frac{b}{b+c}\overrightarrow{OB} + \frac{c}{b+c}\overrightarrow{OC}$。）
+              </p>
+              <p><strong>步驟 2 — 以向量減法求出 $\overrightarrow{AD}$：</strong></p>
+              $$\begin{aligned}
+              \overrightarrow{AD} &= \overrightarrow{OD} - \overrightarrow{OA} \\
+              &= -\overrightarrow{OA} + \frac{b}{b+c}\overrightarrow{OB} + \frac{c}{b+c}\overrightarrow{OC} \qquad \square
+              \end{aligned}$$
+            `,
+            noteTitle: '應試提示與直觀理解',
+            note: String.raw`請留意分點公式的<strong>交叉相乘規律</strong>：當 $BD : DC = c : b$ 時，$\overrightarrow{OB}$ 的係數是<em>對側</em>比例 $\frac{b}{b+c}$，而 $\overrightarrow{OC}$ 的係數是 $\frac{c}{b+c}$。當 $D$ 較接近 $B$（即 $c < b$）時，$\overrightarrow{OB}$ 便會獲得較大的權重！此外，$\overrightarrow{OD}$ 的兩個係數之和必為 $\frac{b}{b+c} + \frac{c}{b+c} = 1$。`
+          },
+          {
+            id: 'step-a2-1',
+            mode: 'a2',
+            targetStage: 1,
+            badge: '第 (a)(ii) 題 · 步驟 1',
+            marks: '3 分',
+            accent: 'violet',
+            title: String.raw`證明 $J$ 位於線段 $AD$ 上`,
+            summary: String.raw`將 $\overrightarrow{AJ}$ 寫成 $\overrightarrow{AD}$ 的正純量倍數，並指出該常數嚴格介乎 $0$ 與 $1$ 之間。`,
+            body: String.raw`
+              <p>已知</p>
+              $$\overrightarrow{OJ} = \frac{a}{a+b+c}\overrightarrow{OA} + \frac{b}{a+b+c}\overrightarrow{OB} + \frac{c}{a+b+c}\overrightarrow{OC}.$$
+              <p>計算 $\overrightarrow{AJ} = \overrightarrow{OJ} - \overrightarrow{OA}$：</p>
+              $$\begin{aligned}
+              \overrightarrow{AJ} &= \overrightarrow{OJ} - \overrightarrow{OA} \\
+              &= \left(\frac{a}{a+b+c} - 1\right)\overrightarrow{OA} + \frac{b}{a+b+c}\overrightarrow{OB} + \frac{c}{a+b+c}\overrightarrow{OC} \\
+              &= -\frac{b+c}{a+b+c}\overrightarrow{OA} + \frac{b}{a+b+c}\overrightarrow{OB} + \frac{c}{a+b+c}\overrightarrow{OC}
+              \end{aligned}$$
+              <p>抽公因數 $\dfrac{b+c}{a+b+c}$（因邊長 $a, b, c > 0$，故 $b+c > 0$）：</p>
+              $$\overrightarrow{AJ} = \frac{b+c}{a+b+c}\left(-\overrightarrow{OA} + \frac{b}{b+c}\overrightarrow{OB} + \frac{c}{b+c}\overrightarrow{OC}\right)$$
+              <p>由 <strong>(a)(i)</strong> 可知括號內正是 $\overrightarrow{AD}$，因此：</p>
+              $$\overrightarrow{AJ} = \frac{b+c}{a+b+c}\,\overrightarrow{AD}$$
+              <p>由於 $a, b, c > 0$，我們有 $0 < \dfrac{b+c}{a+b+c} < 1$。因此，$A$、$J$、$D$ 三點共線，且 <strong>$J$ 位於線段 $AD$ 上</strong>。</p>
+            `,
+            noteTitle: '為何必須寫出 $0 < \\frac{b+c}{a+b+c} < 1$？',
+            note: String.raw`僅寫出 $\overrightarrow{AJ} = k\overrightarrow{AD}$ 只能證明 $J$ 在通過 $A$ 與 $D$ 的<em>無限延伸直線</em>上。加上 $0 < \frac{b+c}{a+b+c} < 1$，才能嚴謹證明 $J$ 位於 $A$ 和 $D$ 之間（即線段 $AD$ 及 $\triangle ABC$ 內部）！`
+          },
+          {
+            id: 'step-a2-2',
+            mode: 'a2',
+            targetStage: 3,
+            badge: '第 (a)(ii) 題 · 步驟 2',
+            marks: '2 分',
+            accent: 'teal',
+            title: String.raw`推論 $AD$ 與 $BE$ 相交於 $J$`,
+            summary: String.raw`利用 $\overrightarrow{OJ}$ 公式的對稱性，證明 $J$ 同樣位於線段 $BE$ 上，從而推得交點必為 $J$。`,
+            body: String.raw`
+              <p>由於 $BE$ 是 $\angle ABC$ 的角平分線且 $E$ 位於 $AC$ 上，故有 $AE : EC = AB : BC = c : a$。與 <strong>(a)(i)</strong> 完全類似（互換 $A \leftrightarrow B$、$a \leftrightarrow b$ 及 $D \leftrightarrow E$）：</p>
+              $$\overrightarrow{BE} = \frac{a}{a+c}\overrightarrow{OA} - \overrightarrow{OB} + \frac{c}{a+c}\overrightarrow{OC}.$$
+              <p>同理，計算 $\overrightarrow{BJ} = \overrightarrow{OJ} - \overrightarrow{OB}$ 可得：</p>
+              $$\begin{aligned}
+              \overrightarrow{BJ} &= \frac{a}{a+b+c}\overrightarrow{OA} - \frac{a+c}{a+b+c}\overrightarrow{OB} + \frac{c}{a+b+c}\overrightarrow{OC} \\
+              &= \frac{a+c}{a+b+c}\left(\frac{a}{a+c}\overrightarrow{OA} - \overrightarrow{OB} + \frac{c}{a+c}\overrightarrow{OC}\right) \\
+              &= \frac{a+c}{a+b+c}\,\overrightarrow{BE}.
+              \end{aligned}$$
+              <p>由於 $0 < \dfrac{a+c}{a+b+c} < 1$，<strong>$J$ 亦位於線段 $BE$ 上</strong>。</p>
+              <p>因 $A, B, C$ 為 $\triangle ABC$ 的三個不共線頂點，線段 $AD$ 與 $BE$ 互不重合且不平行（具有唯一交點）。既然 $J$ 同時位於 $AD$ 與 $BE$ 上，故 <strong>$AD$ 與 $BE$ 相交於 $J$</strong>。$\quad \square$</p>
+            `,
+            noteTitle: '與 (b) 題的聯繫',
+            note: String.raw`按同樣對稱性，$J$ 也必定落在第三條角平分線 $CF$ 上！因此 $J$ 恆為 $\triangle ABC$ 的<strong>內心</strong>，其位置向量公式 $\overrightarrow{OI} = \frac{a\overrightarrow{OA} + b\overrightarrow{OB} + c\overrightarrow{OC}}{a+b+c}$ 就是以<em>對邊邊長</em>為權重的加權平均。`
+          },
+          {
+            id: 'step-b1',
+            mode: 'b1',
+            targetStage: 3,
+            badge: '第 (b)(i) 題',
+            marks: '2–3 分',
+            accent: 'indigo',
+            title: String.raw`計算三邊長度 $a, b, c$ 並求 $\overrightarrow{OI}$`,
+            summary: String.raw`算出 $a=40、b=37、c=13$，代入 (a)(ii) 的內心公式即可求得精確向量。`,
+            body: String.raw`
+              <p>由於內心 $I$ 是角平分線 $AD$ 與 $BE$ 的交點，由 <strong>(a)(ii)</strong> 可知 $I = J$，因此：</p>
+              $$\overrightarrow{OI} = \frac{a}{a+b+c}\overrightarrow{OA} + \frac{b}{a+b+c}\overrightarrow{OB} + \frac{c}{a+b+c}\overrightarrow{OC}.$$
+              <p>先計算三條邊的向量及長度：</p>
+              $$\begin{aligned}
+              \overrightarrow{BC} &= \overrightarrow{OC} - \overrightarrow{OB} = (-3\mathbf{j} + \mathbf{k}) - (40\mathbf{i} - 3\mathbf{j} + \mathbf{k}) = -40\mathbf{i} \\
+              &\implies a = |\overrightarrow{BC}| = \sqrt{(-40)^2} = 40
+              \end{aligned}$$
+              $$\begin{aligned}
+              \overrightarrow{AC} &= \overrightarrow{OC} - \overrightarrow{OA} = (-3\mathbf{j} + \mathbf{k}) - (35\mathbf{i} + 9\mathbf{j} + \mathbf{k}) = -35\mathbf{i} - 12\mathbf{j} \\
+              &\implies b = |\overrightarrow{AC}| = \sqrt{(-35)^2 + (-12)^2} = \sqrt{1225 + 144} = \sqrt{1369} = 37
+              \end{aligned}$$
+              $$\begin{aligned}
+              \overrightarrow{AB} &= \overrightarrow{OB} - \overrightarrow{OA} = (40\mathbf{i} - 3\mathbf{j} + \mathbf{k}) - (35\mathbf{i} + 9\mathbf{j} + \mathbf{k}) = 5\mathbf{i} - 12\mathbf{j} \\
+              &\implies c = |\overrightarrow{AB}| = \sqrt{5^2 + (-12)^2} = \sqrt{25 + 144} = \sqrt{169} = 13
+              \end{aligned}$$
+              <p>三角形周長為 $a + b + c = 40 + 37 + 13 = 90$。代入內心公式得：</p>
+              $$\begin{aligned}
+              \overrightarrow{OI} &= \frac{40(35\mathbf{i} + 9\mathbf{j} + \mathbf{k}) + 37(40\mathbf{i} - 3\mathbf{j} + \mathbf{k}) + 13(-3\mathbf{j} + \mathbf{k})}{90} \\
+              &= \frac{(1400 + 1480)\mathbf{i} + (360 - 111 - 39)\mathbf{j} + (40 + 37 + 13)\mathbf{k}}{90} \\
+              &= \frac{2880\mathbf{i} + 210\mathbf{j} + 90\mathbf{k}}{90} \\
+              &= 32\mathbf{i} + \frac{7}{3}\mathbf{j} + \mathbf{k}
+              \end{aligned}$$
+            `,
+            noteTitle: '精妙的畢氏三元數！',
+            note: String.raw`從 $A(35,9,1)$ 向 $BC$（$y=-3, z=1$）作垂線所分出的兩個直角三角形，正好是經典的畢氏三元數 $(5, 12, 13)$ 及 $(12, 35, 37)$！而且 $A, B, C$ 的 $z$ 坐標皆為 $1$，所以整個三角形與內心 $I$ 都水平懸浮於 $z = 1$ 平面上。在右側 3D 視圖可試試開啟「<strong>放大 Z 軸 (×5)</strong>」！`
+          },
+          {
+            id: 'step-b2',
+            mode: 'b2',
+            targetStage: 3,
+            badge: '第 (b)(ii) 題',
+            marks: '2–3 分',
+            accent: 'teal',
+            title: String.raw`計算 $\overrightarrow{AI} \times \overrightarrow{AB}$ 並求內切圓半徑 $r$`,
+            summary: String.raw`運用幾何意義 $|\overrightarrow{AI} \times \overrightarrow{AB}| = |\overrightarrow{AB}|\,r$ 求得精確半徑 $r = \frac{16}{3}$。`,
+            body: String.raw`
+              <p><strong>步驟 1 — 求 $\overrightarrow{AI}$：</strong></p>
+              $$\overrightarrow{AI} = \overrightarrow{OI} - \overrightarrow{OA} = \left(32\mathbf{i} + \frac{7}{3}\mathbf{j} + \mathbf{k}\right) - (35\mathbf{i} + 9\mathbf{j} + \mathbf{k}) = -3\mathbf{i} - \frac{20}{3}\mathbf{j}$$
+              <p>由 (b)(i) 已知 $\overrightarrow{AB} = 5\mathbf{i} - 12\mathbf{j}$ 及 $|\overrightarrow{AB}| = 13$。</p>
+              <p><strong>步驟 2 — 計算向量積（叉積）$\overrightarrow{AI} \times \overrightarrow{AB}$：</strong></p>
+              $$\begin{aligned}
+              \overrightarrow{AI} \times \overrightarrow{AB} &= \begin{vmatrix} \mathbf{i} & \mathbf{j} & \mathbf{k} \\ -3 & -\frac{20}{3} & 0 \\ 5 & -12 & 0 \end{vmatrix} \\
+              &= \left[(-3)(-12) - \left(-\frac{20}{3}\right)(5)\right]\mathbf{k} \\
+              &= \left(36 + \frac{100}{3}\right)\mathbf{k} \\
+              &= \frac{208}{3}\mathbf{k}
+              \end{aligned}$$
+              <p>其模（長度）等於由 $\overrightarrow{AI}$ 與 $\overrightarrow{AB}$ 張成的平行四邊形面積：</p>
+              $$\left|\overrightarrow{AI} \times \overrightarrow{AB}\right| = \frac{208}{3}$$
+              <p><strong>步驟 3 — 求出內切圓半徑 $r$：</strong></p>
+              <p>設 $\theta$ 為 $\overrightarrow{AI}$ 與 $\overrightarrow{AB}$ 之間的夾角。由於內切圓與邊 $AB$ 相切，故半徑 $r$ 等於內心 $I$ 至直線 $AB$ 的垂直距離，即 $r = |\overrightarrow{AI}|\sin\theta$。</p>
+              $$\begin{aligned}
+              r = |\overrightarrow{AI}|\sin\theta &= \frac{|\overrightarrow{AI}||\overrightarrow{AB}|\sin\theta}{|\overrightarrow{AB}|} \\
+              &= \frac{\left|\overrightarrow{AI} \times \overrightarrow{AB}\right|}{|\overrightarrow{AB}|} \\
+              &= \frac{\;208/3\;}{13} = \frac{16}{3}
+              \end{aligned}$$
+              <p>因此，$\triangle ABC$ 的內切圓半徑為 $\dfrac{16}{3}$ 單位。</p>
+            `,
+            noteTitle: '雙重獨立驗算！',
+            note: String.raw`我們可以用兩個簡單方法快速核對 $r = \frac{16}{3}$：
+            <br/>1. <strong>面積公式 $r = \frac{\Delta}{s}$：</strong> 底 $BC = 40$，高 $= 9 - (-3) = 12 \implies \Delta = \frac{1}{2}(40)(12) = 240$。半周長 $s = \frac{90}{2} = 45 \implies r = \frac{240}{45} = \frac{16}{3}$！
+            <br/>2. <strong>至邊 $BC$（$y=-3, z=1$）的垂直距離：</strong> $\frac{7}{3} - (-3) = \frac{16}{3}$！拖動右側「<strong>推移變形</strong>」滑桿，即可親眼看到平行四邊形面積除以底邊 $|\overrightarrow{AB}|$ 正是半徑 $r$。`
+          }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 3. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      lang: 'en',          // 'en' | 'zh'
+      mode: 'a1',          // 'a1' | 'a2' | 'b1' | 'b2'
+      activeStepId: 'step-a1',
+      notesExpanded: true,
+      playing: true,
+      animProgress: 0,     // continuous 0..1 within current mode
+      stage: 0,            // 0..3
+      // Draggable 2D triangle in world coords
+      tri: {
+        O: { ...EXACT_PARTB_2D.O },
+        A: { ...EXACT_PARTB_2D.A },
+        B: { ...EXACT_PARTB_2D.B },
+        C: { ...EXACT_PARTB_2D.C }
+      },
+      // Mode a2 interactive toggles & sliders
+      kA: 0.55,
+      kB: 0.58,
+      showCF: false,
+      showCircle2D: true,
+      // Mode b1 3D controls
+      showDropLines: true,
+      exaggerateZ: false,
+      threeReady: false,
+      orbit: { theta: 0.72, phi: 1.05, radius: 74, targetTheta: 0.72, targetPhi: 1.05, targetRadius: 74 },
+      // Mode b2 cross product & shear controls
+      shear: 0,            // 0..1 (0 = parallelogram, 1 = rectangle)
+      tilt: 0.0,           // 0..0.98 (0 = flat 2D, 0.98 = 3D tilt showing +k vector)
+      // Pointer dragging state
+      draggingPoint: null,
+      dragging3D: false,
+      lastPointer: { x: 0, y: 0 },
+      lastTime: 0,
+      lastMetricsUpdate: 0,
+      animAutoStage: true
+    };
+
+    // Colors consistent across text, badges, SVG/Canvas, and Three.js
+    const COLORS = {
+      O: '#64748b',
+      A: '#e11d48',
+      B: '#2563eb',
+      C: '#059669',
+      D: '#d97706',
+      E: '#7c3aed',
+      F: '#ec4899',
+      I: '#0d9488',
+      cross: '#f59e0b'
+    };
+
+    // DOM References
+    const canvas2d = document.getElementById('canvas-2d');
+    const ctx2d = canvas2d.getContext('2d');
+    const canvas3dWrap = document.getElementById('canvas-3d-wrap');
+    const canvas3d = document.getElementById('canvas-3d');
+    const labels3dLayer = document.getElementById('labels-3d-layer');
+    const canvasOverlayBox = document.getElementById('canvas-overlay-box');
+    const studioControlsEl = document.getElementById('studio-controls');
+    const liveMetricsCard = document.getElementById('live-metrics-card');
+
+    // Utility: safe KaTeX auto-render
+    function renderMathIn(el) {
+      if (!el || typeof window.renderMathInElement !== 'function') return;
+      try {
+        window.renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false,
+          strict: false
+        });
+      } catch (err) {
+        console.warn('KaTeX render warning:', err);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function isDark() {
+      return document.documentElement.classList.contains('dark');
+    }
+
+    // =========================================================================
+    // 4. 2D GEOMETRY HELPERS
+    // =========================================================================
+    function dist2(p, q) {
+      return Math.hypot(p.x - q.x, p.y - q.y);
+    }
+
+    function computeTriMetrics(tri) {
+      const { O, A, B, C } = tri;
+      const a = Math.max(0.001, dist2(B, C));
+      const b = Math.max(0.001, dist2(A, C));
+      const c = Math.max(0.001, dist2(A, B));
+      const sum = a + b + c;
+      const D = {
+        x: (b * B.x + c * C.x) / (b + c),
+        y: (b * B.y + c * C.y) / (b + c)
+      };
+      const E = {
+        x: (a * A.x + c * C.x) / (a + c),
+        y: (a * A.y + c * C.y) / (a + c)
+      };
+      const F = {
+        x: (a * A.x + b * B.x) / (a + b),
+        y: (a * A.y + b * B.y) / (a + b)
+      };
+      const J = {
+        x: (a * A.x + b * B.x + c * C.x) / sum,
+        y: (a * A.y + b * B.y + c * C.y) / sum
+      };
+      // Area & inradius via shoelace
+      const area = 0.5 * Math.abs((B.x - A.x) * (C.y - A.y) - (C.x - A.x) * (B.y - A.y));
+      const r = (2 * area) / sum;
+      return { O, A, B, C, a, b, c, sum, D, E, F, J, area, r,
+        wA: a / sum, wB: b / sum, wC: c / sum,
+        kAExact: (b + c) / sum,
+        kBExact: (a + c) / sum
+      };
+    }
+
+    // Dynamic world <-> screen coordinate mapping for Modes a1 & a2
+    function get2DViewport(w, h) {
+      const worldW = 11.4;
+      const worldH = 7.4;
+      const scale = Math.min(w / worldW, h / worldH);
+      return {
+        scale,
+        cx: w * 0.5,
+        cy: h * 0.52,
+        toScreen: (p) => ({ x: w * 0.5 + p.x * scale, y: h * 0.52 - p.y * scale }),
+        toWorld: (sx, sy) => ({ x: (sx - w * 0.5) / scale, y: (h * 0.52 - sy) / scale })
+      };
+    }
+
+    // Smooth easing
+    function easeInOut(t) {
+      const c = Math.max(0, Math.min(1, t));
+      return c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2;
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function lerpPt(p, q, t) {
+      return { x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t) };
+    }
+
+    // Crisp arrow drawing helper
+    function drawArrow2D(ctx, p1, p2, color, width = 2.6, headLen = 10, dash = []) {
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const len = Math.hypot(dx, dy);
+      if (len < 2) return;
+      const angle = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.setLineDash(dash);
+      const shrink = Math.min(headLen * 0.72, len * 0.4);
+      const endX = p2.x - Math.cos(angle) * shrink;
+      const endY = p2.y - Math.sin(angle) * shrink;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(endX, endY);
+      ctx.stroke();
+
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(p2.x, p2.y);
+      ctx.lineTo(p2.x - headLen * Math.cos(angle - Math.PI / 6.5), p2.y - headLen * Math.sin(angle - Math.PI / 6.5));
+      ctx.lineTo(p2.x - headLen * Math.cos(angle + Math.PI / 6.5), p2.y - headLen * Math.sin(angle + Math.PI / 6.5));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawAngleArc(ctx, vertex, p1, p2, radius, color, ticks = 1) {
+      let a1 = Math.atan2(p1.y - vertex.y, p1.x - vertex.x);
+      let a2 = Math.atan2(p2.y - vertex.y, p2.x - vertex.x);
+      let diff = a2 - a1;
+      while (diff > Math.PI) diff -= 2 * Math.PI;
+      while (diff < -Math.PI) diff += 2 * Math.PI;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(vertex.x, vertex.y, radius, a1, a1 + diff, diff < 0);
+      ctx.stroke();
+      if (ticks === 2) {
+        ctx.beginPath();
+        ctx.arc(vertex.x, vertex.y, radius + 4, a1, a1 + diff, diff < 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawRightAngle(ctx, vertex, dir1, dir2, size, color) {
+      const l1 = Math.hypot(dir1.x, dir1.y) || 1;
+      const l2 = Math.hypot(dir2.x, dir2.y) || 1;
+      const u1 = { x: (dir1.x / l1) * size, y: (dir1.y / l1) * size };
+      const u2 = { x: (dir2.x / l2) * size, y: (dir2.y / l2) * size };
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(vertex.x + u1.x, vertex.y + u1.y);
+      ctx.lineTo(vertex.x + u1.x + u2.x, vertex.y + u1.y + u2.y);
+      ctx.lineTo(vertex.x + u2.x, vertex.y + u2.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPoint2D(ctx, p, color, label, radius = 6.5, draggable = false, labelOffset = { x: 0, y: -14 }) {
+      const dark = isDark();
+      ctx.save();
+      if (draggable) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, radius + 5, 0, Math.PI * 2);
+        ctx.fillStyle = color + '26';
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = dark ? '#0f172a' : '#ffffff';
+      ctx.stroke();
+
+      if (label) {
+        ctx.font = '700 12.5px Inter, "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const metrics = ctx.measureText(label);
+        const pw = metrics.width + 10;
+        const ph = 18;
+        const lx = p.x + labelOffset.x;
+        const ly = p.y + labelOffset.y;
+        ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.92)';
+        ctx.strokeStyle = color + '66';
+        ctx.lineWidth = 1;
+        roundRect(ctx, lx - pw / 2, ly - ph / 2, pw, ph, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.fillText(label, lx, ly + 0.5);
+      }
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawTagText(ctx, x, y, text, color, bg = null) {
+      const dark = isDark();
+      ctx.save();
+      ctx.font = '700 11.5px Inter, "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const w = ctx.measureText(text).width + 10;
+      const h = 18;
+      ctx.fillStyle = bg || (dark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.92)');
+      roundRect(ctx, x - w / 2, y - h / 2, w, h, 5);
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y + 0.5);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 5. RENDER MODE (a)(i): SECTION FORMULA & ANGLE BISECTOR AD
+    // =========================================================================
+    function renderModeA1(w, h) {
+      const ctx = ctx2d;
+      ctx.clearRect(0, 0, w, h);
+      const dark = isDark();
+      const vp = get2DViewport(w, h);
+      const m = computeTriMetrics(state.tri);
+      const sO = vp.toScreen(m.O);
+      const sA = vp.toScreen(m.A);
+      const sB = vp.toScreen(m.B);
+      const sC = vp.toScreen(m.C);
+      const sD = vp.toScreen(m.D);
+
+      // Draw subtle coordinate axes through O
+      ctx.save();
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.16)' : 'rgba(100,116,139,0.2)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(0, sO.y); ctx.lineTo(w, sO.y);
+      ctx.moveTo(sO.x, 0); ctx.lineTo(sO.x, h);
+      ctx.stroke();
+      ctx.restore();
+
+      // Triangle fill
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(99, 102, 241, 0.08)' : 'rgba(99, 102, 241, 0.05)';
+      ctx.strokeStyle = dark ? '#475569' : '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sA.x, sA.y);
+      ctx.lineTo(sB.x, sB.y);
+      ctx.lineTo(sC.x, sC.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      const t = easeInOut(state.animProgress);
+      const st = state.stage;
+
+      // Equal angle arcs at A showing AD bisects ∠BAC
+      drawAngleArc(ctx, sA, sB, sD, 22, COLORS.D, 1);
+      drawAngleArc(ctx, sA, sD, sC, 27, COLORS.D, 1);
+
+      // Stage 0: Setup (bisector AD and position vectors lightly shown)
+      if (st === 0) {
+        const curD = lerpPt(sA, sD, t);
+        drawArrow2D(ctx, sA, curD, COLORS.D, 2.5, 9, [6, 4]);
+        drawArrow2D(ctx, sO, sA, COLORS.A + '99', 1.7, 7);
+        drawArrow2D(ctx, sO, sB, COLORS.B + '99', 1.7, 7);
+        drawArrow2D(ctx, sO, sC, COLORS.C + '99', 1.7, 7);
+      }
+
+      // Stage 1: Highlight BD : DC = c : b
+      if (st >= 1) {
+        const p1 = st === 1 ? t : 1;
+        // Highlight AB (c) and AC (b)
+        ctx.save();
+        ctx.strokeStyle = COLORS.B;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sB.x, sB.y); ctx.stroke();
+        ctx.strokeStyle = COLORS.C;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sC.x, sC.y); ctx.stroke();
+        ctx.restore();
+
+        // Highlight BD and DC segments along BC
+        const midBD = lerpPt(sB, sD, p1);
+        ctx.save();
+        ctx.strokeStyle = COLORS.D;
+        ctx.lineWidth = 4.2;
+        ctx.beginPath(); ctx.moveTo(sB.x, sB.y); ctx.lineTo(midBD.x, midBD.y); ctx.stroke();
+        ctx.restore();
+        drawArrow2D(ctx, sA, sD, COLORS.D, 2.3, 8, [5, 4]);
+
+        const midBCl = lerpPt(sB, sD, 0.5);
+        const midDCl = lerpPt(sD, sC, 0.5);
+        const nBC = { x: -(sC.y - sB.y), y: (sC.x - sB.x) };
+        const nLen = Math.hypot(nBC.x, nBC.y) || 1;
+        const off = { x: (nBC.x / nLen) * -17, y: (nBC.y / nLen) * -17 };
+        drawTagText(ctx, midBCl.x + off.x, midBCl.y + off.y, `BD ∝ c`, COLORS.B);
+        drawTagText(ctx, midDCl.x + off.x, midDCl.y + off.y, `DC ∝ b`, COLORS.C);
+      }
+
+      // Stage 2: Section Formula Parallelogram (b/(b+c) OB + c/(b+c) OC = OD)
+      if (st >= 2) {
+        const p2 = st === 2 ? easeInOut(t) : 1;
+        const wb = m.b / (m.b + m.c);
+        const wc = m.c / (m.b + m.c);
+        const wOB = vp.toScreen({ x: m.O.x + wb * (m.B.x - m.O.x), y: m.O.y + wb * (m.B.y - m.O.y) });
+        const wOC = vp.toScreen({ x: m.O.x + wc * (m.C.x - m.O.x), y: m.O.y + wc * (m.C.y - m.O.y) });
+
+        // Base faint OB and OC
+        drawArrow2D(ctx, sO, sB, COLORS.B + '55', 1.6, 6, [4, 4]);
+        drawArrow2D(ctx, sO, sC, COLORS.C + '55', 1.6, 6, [4, 4]);
+
+        // Scaled vectors summing tip-to-tail to D
+        drawArrow2D(ctx, sO, lerpPt(sO, wOB, p2), COLORS.B, 2.8, 9);
+        drawArrow2D(ctx, sO, lerpPt(sO, wOC, p2), COLORS.C, 2.8, 9);
+
+        if (p2 > 0.25) {
+          const pAdd = (p2 - 0.25) / 0.75;
+          drawArrow2D(ctx, wOB, lerpPt(wOB, sD, pAdd), COLORS.C + 'cc', 2.2, 8, [5, 3]);
+          drawArrow2D(ctx, wOC, lerpPt(wOC, sD, pAdd), COLORS.B + 'cc', 2.2, 8, [5, 3]);
+          drawArrow2D(ctx, sO, lerpPt(sO, sD, pAdd), COLORS.D, 3.0, 10);
+        }
+        drawTagText(ctx, (sO.x + wOB.x) / 2 + 18, (sO.y + wOB.y) / 2 + 13, `${(wb * 100).toFixed(0)}% OB`, COLORS.B);
+        drawTagText(ctx, (sO.x + wOC.x) / 2 - 22, (sO.y + wOC.y) / 2 - 12, `${(wc * 100).toFixed(0)}% OC`, COLORS.C);
+      }
+
+      // Stage 3: Subtract OA -> AD = -OA + OD
+      if (st === 3) {
+        const p3 = easeInOut(t);
+        drawArrow2D(ctx, sO, sA, COLORS.A, 2.6, 9, [4, 3]);
+        // Slide -OA vector from A to O (arrow pointing A -> O)
+        drawArrow2D(ctx, sA, lerpPt(sA, sO, p3), COLORS.A, 3.0, 10);
+        if (p3 > 0.2) {
+          const pRes = (p3 - 0.2) / 0.8;
+          drawArrow2D(ctx, sA, lerpPt(sA, sD, pRes), COLORS.I, 3.8, 12);
+        }
+        drawTagText(ctx, (sA.x + sO.x) / 2 - 18, (sA.y + sO.y) / 2 - 10, '−OA', COLORS.A);
+        drawTagText(ctx, (sA.x + sD.x) / 2 + 16, (sA.y + sD.y) / 2, 'AD = OD − OA', COLORS.I);
+      }
+
+      // Side length labels c = AB, b = AC
+      drawTagText(ctx, (sA.x + sB.x) / 2 + 22, (sA.y + sB.y) / 2 - 4, `c=${(m.c * 4.88).toFixed(1)}`, COLORS.B);
+      drawTagText(ctx, (sA.x + sC.x) / 2 - 22, (sA.y + sC.y) / 2 - 4, `b=${(m.b * 4.88).toFixed(1)}`, COLORS.C);
+
+      // Draw draggable points last for clarity
+      drawPoint2D(ctx, sO, COLORS.O, 'O', 6, true, { x: -16, y: 14 });
+      drawPoint2D(ctx, sA, COLORS.A, 'A', 7, true, { x: 0, y: -17 });
+      drawPoint2D(ctx, sB, COLORS.B, 'B', 7, true, { x: 18, y: 12 });
+      drawPoint2D(ctx, sC, COLORS.C, 'C', 7, true, { x: -18, y: 12 });
+      drawPoint2D(ctx, sD, COLORS.D, 'D', 6.5, false, { x: 0, y: 18 });
+    }
+
+    // =========================================================================
+    // 6. RENDER MODE (a)(ii): COLLINEARITY & INCENTRE J
+    // =========================================================================
+    function renderModeA2(w, h) {
+      const ctx = ctx2d;
+      ctx.clearRect(0, 0, w, h);
+      const dark = isDark();
+      const vp = get2DViewport(w, h);
+      const m = computeTriMetrics(state.tri);
+      const sO = vp.toScreen(m.O);
+      const sA = vp.toScreen(m.A);
+      const sB = vp.toScreen(m.B);
+      const sC = vp.toScreen(m.C);
+      const sD = vp.toScreen(m.D);
+      const sE = vp.toScreen(m.E);
+      const sF = vp.toScreen(m.F);
+      const sJ = vp.toScreen(m.J);
+
+      // Triangle
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(13, 148, 136, 0.08)' : 'rgba(13, 148, 136, 0.05)';
+      ctx.strokeStyle = dark ? '#64748b' : '#64748b';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(sA.x, sA.y); ctx.lineTo(sB.x, sB.y); ctx.lineTo(sC.x, sC.y); ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Optional Incircle
+      if (state.showCircle2D) {
+        const sr = m.r * vp.scale;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(sJ.x, sJ.y, sr, 0, Math.PI * 2);
+        ctx.fillStyle = dark ? 'rgba(13, 148, 136, 0.14)' : 'rgba(13, 148, 136, 0.10)';
+        ctx.fill();
+        ctx.strokeStyle = COLORS.I;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([5, 4]);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Angle bisector arcs
+      drawAngleArc(ctx, sA, sB, sD, 20, COLORS.D, 1);
+      drawAngleArc(ctx, sA, sD, sC, 25, COLORS.D, 1);
+      drawAngleArc(ctx, sB, sA, sE, 20, COLORS.E, 2);
+      drawAngleArc(ctx, sB, sE, sC, 20, COLORS.E, 2);
+
+      // Angle bisector segments
+      drawArrow2D(ctx, sA, sD, COLORS.D + '99', 2.2, 7, [5, 3]);
+      drawArrow2D(ctx, sB, sE, COLORS.E + '99', 2.2, 7, [5, 3]);
+      if (state.showCF) {
+        drawAngleArc(ctx, sC, sB, sF, 18, COLORS.F, 1);
+        drawAngleArc(ctx, sC, sF, sA, 22, COLORS.F, 1);
+        drawArrow2D(ctx, sC, sF, COLORS.F + 'aa', 2.0, 6, [4, 4]);
+        drawPoint2D(ctx, sF, COLORS.F, 'F', 5.5, false, { x: 14, y: -12 });
+      }
+
+      const st = state.stage;
+      const t = easeInOut(state.animProgress);
+
+      // Determine active kA / kB values during animation vs manual slider
+      const kA = st === 1 ? lerp(0.08, m.kAExact, t) : state.kA;
+      const kB = st === 2 ? lerp(0.08, m.kBExact, t) : state.kB;
+
+      // Highlight P on AD (Stages 1 and 3)
+      if (st >= 1) {
+        const P = lerpPt(sA, sD, kA);
+        drawArrow2D(ctx, sA, P, COLORS.D, 3.6, 10);
+        const lockedA = Math.abs(kA - m.kAExact) < 0.025;
+        drawPoint2D(ctx, P, lockedA ? COLORS.I : COLORS.D, lockedA ? 'P = J' : 'P', 6.5, false, { x: 24, y: -12 });
+      }
+
+      // Highlight Q on BE (Stages 2 and 3)
+      if (st >= 2) {
+        const Q = lerpPt(sB, sE, kB);
+        drawArrow2D(ctx, sB, Q, COLORS.E, 3.6, 10);
+        const lockedB = Math.abs(kB - m.kBExact) < 0.025;
+        drawPoint2D(ctx, Q, lockedB ? COLORS.I : COLORS.E, lockedB ? 'Q = J' : 'Q', 6.5, false, { x: -24, y: 14 });
+      }
+
+      // Origin ray to J at Stage 3
+      if (st === 3) {
+        drawArrow2D(ctx, sO, lerpPt(sO, sJ, t), COLORS.I, 2.8, 10, [6, 3]);
+        // Glowing ring around J
+        const pulse = 1 + 0.25 * Math.sin(performance.now() * 0.006);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(sJ.x, sJ.y, 13 * pulse, 0, Math.PI * 2);
+        ctx.strokeStyle = COLORS.I + '88';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      drawPoint2D(ctx, sO, COLORS.O, 'O', 5.5, true, { x: -16, y: 12 });
+      drawPoint2D(ctx, sA, COLORS.A, 'A', 7, true, { x: 0, y: -17 });
+      drawPoint2D(ctx, sB, COLORS.B, 'B', 7, true, { x: 18, y: 12 });
+      drawPoint2D(ctx, sC, COLORS.C, 'C', 7, true, { x: -18, y: 12 });
+      drawPoint2D(ctx, sD, COLORS.D, 'D', 6, false, { x: 0, y: 18 });
+      drawPoint2D(ctx, sE, COLORS.E, 'E', 6, false, { x: -18, y: -10 });
+      drawPoint2D(ctx, sJ, COLORS.I, 'J', 7.5, false, { x: 0, y: -18 });
+    }
+
+    // =========================================================================
+    // 7. RENDER MODE (b)(ii): CROSS PRODUCT SHEAR + 3D TILT (showing +k!)
+    // =========================================================================
+    function renderModeB2(w, h) {
+      const ctx = ctx2d;
+      ctx.clearRect(0, 0, w, h);
+      const dark = isDark();
+
+      // Work in exact triangle coordinates centered nicely around (34, 2, 1)
+      // Tilt rotates around horizontal axis passing through z=1 plane so +k rises up!
+      const tiltAngle = state.tilt * 1.05; // 0 .. 1.05 rad (~60°)
+      const yaw = state.tilt * 0.42;       // slight isometric yaw when tilted
+      const center = { x: 33.5, y: 2.2, z: 1 };
+      const scale = Math.min(w / 28, h / 22);
+
+      // Project 3D point (x,y,z) around center with smooth 2D -> 3D tilt
+      function proj(pt) {
+        const dx = pt.x - center.x;
+        const dy = pt.y - center.y;
+        const dz = (pt.z !== undefined ? pt.z : 1) - center.z;
+        // Rotate around Z (yaw)
+        const rx = dx * Math.cos(yaw) - dy * Math.sin(yaw);
+        const ry = dx * Math.sin(yaw) + dy * Math.cos(yaw);
+        // Rotate around X (tilt) so +z rises vertically on screen
+        const py = ry * Math.cos(tiltAngle) + dz * Math.sin(tiltAngle);
+        const pz = -ry * Math.sin(tiltAngle) + dz * Math.cos(tiltAngle);
+        // Gentle perspective
+        const fov = 80;
+        const persp = state.tilt > 0.01 ? fov / Math.max(20, fov - pz) : 1;
+        return {
+          x: w * 0.5 + rx * scale * persp,
+          y: h * 0.54 - py * scale * persp
+        };
+      }
+
+      const A = PART_B.A;
+      const B = PART_B.B;
+      const C = PART_B.C;
+      const I = PART_B.I;
+      const TAB = PART_B.T_AB;
+      const TBC = PART_B.T_BC;
+      const TAC = PART_B.T_AC;
+
+      const sA = proj(A), sB = proj(B), sC = proj(C), sI = proj(I), sTAB = proj(TAB);
+
+      // Vectors AI & AB in plane z = 1
+      const vAB = { x: 5, y: -12, z: 0 };
+      const vAI = { x: -3, y: -20 / 3, z: 0 };
+      const uAB = { x: 5 / 13, y: -12 / 13, z: 0 };
+      const vParLen = 5; // AI dot uAB = 65/13 = 5
+      // Perpendicular vector from A to rectangle corner (equal to T_AB -> I)
+      const vPerp = { x: I.x - TAB.x, y: I.y - TAB.y, z: 0 };
+
+      const st = state.stage;
+      const t = easeInOut(state.animProgress);
+      const shearAmt = st === 2 ? t : state.shear;
+
+      // Subtle triangle fill
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(148, 163, 184, 0.09)';
+      ctx.strokeStyle = dark ? '#64748b' : '#94a3b8';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(sA.x, sA.y); ctx.lineTo(sB.x, sB.y); ctx.lineTo(sC.x, sC.y); ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Stage >= 1: Draw sheared parallelogram (area ALWAYS = |AI x AB| = 208/3!)
+      if (st >= 1) {
+        const pFill = st === 1 ? t : 1;
+        // Shift top edge along -uAB by shearAmt * vParLen
+        const shiftX = -shearAmt * vParLen * uAB.x;
+        const shiftY = -shearAmt * vParLen * uAB.y;
+        const cornerI = { x: A.x + vAI.x + shiftX, y: A.y + vAI.y + shiftY, z: 1 };
+        const cornerBI = { x: B.x + vAI.x + shiftX, y: B.y + vAI.y + shiftY, z: 1 };
+
+        const cA = sA;
+        const cB = sB;
+        const cBI = proj(lerpPt3(B, cornerBI, pFill));
+        const cI = proj(lerpPt3(A, cornerI, pFill));
+
+        ctx.save();
+        const isRect = shearAmt > 0.96;
+        ctx.fillStyle = isRect
+          ? (dark ? 'rgba(13, 148, 136, 0.28)' : 'rgba(13, 148, 136, 0.22)')
+          : (dark ? 'rgba(245, 158, 11, 0.24)' : 'rgba(245, 158, 11, 0.19)');
+        ctx.strokeStyle = isRect ? COLORS.I : COLORS.cross;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cA.x, cA.y);
+        ctx.lineTo(cB.x, cB.y);
+        ctx.lineTo(cBI.x, cBI.y);
+        ctx.lineTo(cI.x, cI.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Right angle marks when sheared into a rectangle
+        if (shearAmt > 0.85) {
+          drawRightAngle(ctx, cA, { x: cB.x - cA.x, y: cB.y - cA.y }, { x: cI.x - cA.x, y: cI.y - cA.y }, 11, COLORS.I);
+        }
+        // Center label showing constant area
+        const cent = {
+          x: (cA.x + cB.x + cBI.x + cI.x) / 4,
+          y: (cA.y + cB.y + cBI.y + cI.y) / 4
+        };
+        if (pFill > 0.5) {
+          drawTagText(ctx, cent.x, cent.y, `Area = 208/3`, isRect ? COLORS.I : '#b45309');
+        }
+        // Show sliding rail along top edge during shear
+        if (shearAmt > 0.02 && shearAmt < 0.98) {
+          const origTop1 = proj(I);
+          const origTop2 = proj({ x: B.x + vAI.x, y: B.y + vAI.y, z: 1 });
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(origTop1.x, origTop1.y);
+          ctx.lineTo(origTop2.x, origTop2.y);
+          ctx.lineTo(cBI.x, cBI.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Draw inscribed circle projected onto tilted 3D plane (Stage >= 3)
+      if (st >= 3) {
+        const pCirc = easeInOut(t);
+        ctx.save();
+        ctx.beginPath();
+        const segs = 64;
+        for (let i = 0; i <= segs; i++) {
+          const ang = (i / segs) * Math.PI * 2;
+          const pt = { x: I.x + PART_B.r * pCirc * Math.cos(ang), y: I.y + PART_B.r * pCirc * Math.sin(ang), z: 1 };
+          const sp = proj(pt);
+          if (i === 0) ctx.moveTo(sp.x, sp.y); else ctx.lineTo(sp.x, sp.y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = dark ? 'rgba(13, 148, 136, 0.14)' : 'rgba(13, 148, 136, 0.11)';
+        ctx.fill();
+        ctx.strokeStyle = COLORS.I;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        // Draw all three perpendicular radii touching AB, BC, AC
+        const sTBC = proj(TBC), sTAC = proj(TAC);
+        ctx.setLineDash([5, 3]);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(sI.x, sI.y); ctx.lineTo(sTBC.x, sTBC.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sI.x, sI.y); ctx.lineTo(sTAC.x, sTAC.y); ctx.stroke();
+        ctx.restore();
+
+        drawPoint2D(ctx, sTBC, COLORS.C, 'T_BC', 4.5, false, { x: 0, y: 15 });
+        drawPoint2D(ctx, sTAC, COLORS.C, 'T_AC', 4.5, false, { x: -22, y: -6 });
+      }
+
+      // Always draw AI and AB vectors clearly
+      const vecLen = st === 0 ? t : 1;
+      drawArrow2D(ctx, sA, lerpPt(sA, sB, vecLen), COLORS.B, 3.4, 11);
+      drawArrow2D(ctx, sA, lerpPt(sA, sI, vecLen), COLORS.I, 3.4, 11);
+
+      // Angle arc theta between AI and AB
+      drawAngleArc(ctx, sA, sB, sI, 26, '#8b5cf6', 1);
+      const midA = {
+        x: (sB.x - sA.x) / (Math.hypot(sB.x - sA.x, sB.y - sA.y) || 1) + (sI.x - sA.x) / (Math.hypot(sI.x - sA.x, sI.y - sA.y) || 1),
+        y: (sB.y - sA.y) / (Math.hypot(sB.x - sA.x, sB.y - sA.y) || 1) + (sI.y - sA.y) / (Math.hypot(sI.x - sA.x, sI.y - sA.y) || 1)
+      };
+      const ml = Math.hypot(midA.x, midA.y) || 1;
+      drawTagText(ctx, sA.x + (midA.x / ml) * 39, sA.y + (midA.y / ml) * 39, 'θ', '#7c3aed');
+
+      // Perpendicular inradius segment I -> T_AB with right angle
+      if (st >= 1) {
+        drawArrow2D(ctx, sTAB, sI, '#e11d48', 2.8, 9);
+        drawRightAngle(ctx, sTAB, { x: sB.x - sA.x, y: sB.y - sA.y }, { x: sI.x - sTAB.x, y: sI.y - sTAB.y }, 10, '#e11d48');
+        drawTagText(ctx, (sI.x + sTAB.x) / 2 + 28, (sI.y + sTAB.y) / 2 + 8, 'r = 16/3', '#e11d48');
+        drawPoint2D(ctx, sTAB, '#e11d48', 'T_AB', 4.5, false, { x: 26, y: 8 });
+      }
+
+      // 3D normal vector AI × AB = (208/3)k rising straight out of A when tilted!
+      if (state.tilt > 0.05) {
+        const kTip = proj({ x: A.x, y: A.y, z: 1 + 9.5 * state.tilt });
+        drawArrow2D(ctx, sA, kTip, '#dc2626', 3.5, 11);
+        drawTagText(ctx, kTip.x + 2, kTip.y - 16, 'AI × AB = (208/3)k', '#dc2626');
+      }
+
+      // Labels for base and AI
+      drawTagText(ctx, (sA.x + sB.x) / 2 + 34, (sA.y + sB.y) / 2 - 4, '|AB| = 13', COLORS.B);
+      drawTagText(ctx, (sA.x + sI.x) / 2 - 20, (sA.y + sI.y) / 2 - 14, 'AI', COLORS.I);
+
+      drawPoint2D(ctx, sA, COLORS.A, 'A (35,9,1)', 6.5, false, { x: 0, y: -18 });
+      drawPoint2D(ctx, sB, COLORS.B, 'B (40,-3,1)', 6.5, false, { x: 26, y: 16 });
+      drawPoint2D(ctx, sI, COLORS.I, 'I (32,7/3,1)', 7, false, { x: -28, y: -14 });
+    }
+
+    function lerpPt3(p, q, t) {
+      return { x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t), z: lerp(p.z, q.z, t) };
+    }
+
+    // =========================================================================
+    // 8. MODE (b)(i): THREE.JS 3D SCENE (+ Pure Canvas 3D Fallback)
+    // =========================================================================
+    let threeObj = null;
+
+    // Safely probe WebGL support before instantiating THREE.WebGLRenderer
+    // so Three.js never emits "Error creating WebGL context." to the console.
+    function acquireWebGLContext(canvas) {
+      const attrs = {
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: false,
+        failIfMajorPerformanceCaveat: false
+      };
+      const names = ['webgl2', 'webgl', 'experimental-webgl'];
+      for (const name of names) {
+        try {
+          const gl = canvas.getContext(name, attrs);
+          if (gl && typeof gl.getParameter === 'function' && !gl.isContextLost()) {
+            if (gl.getParameter(gl.VERSION) !== null) return gl;
+          }
+        } catch (_) {
+          // Ignore unavailable context name and try the next candidate.
+        }
+      }
+      return null;
+    }
+
+    function initThree() {
+      if (typeof window.THREE === 'undefined') {
+        state.threeReady = false;
+        return false;
+      }
+      const gl = acquireWebGLContext(canvas3d);
+      if (!gl) {
+        state.threeReady = false;
+        return false;
+      }
+      try {
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, context: gl, antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+        // Handle runtime WebGL context loss smoothly by switching to Canvas 3D fallback
+        canvas3d.addEventListener('webglcontextlost', (e) => {
+          e.preventDefault();
+          state.threeReady = false;
+          if (state.mode === 'b1') {
+            canvas2d.classList.remove('hidden');
+            canvas3dWrap.classList.add('hidden');
+            const badge = document.getElementById('three-fallback-badge');
+            badge.classList.remove('hidden');
+            badge.textContent = I18N[state.lang].controls.fallbackNotice;
+          }
+        }, { once: true });
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(42, 16 / 10, 0.5, 400);
+
+        // Lighting
+        scene.add(new THREE.AmbientLight(0xffffff, 0.78));
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.55);
+        dirLight.position.set(40, 50, 60);
+        scene.add(dirLight);
+
+        const root = new THREE.Group();
+        scene.add(root);
+
+        // Base coordinate grid (z = 0 in math coords -> Three.js Y is math Z!)
+        // Mapping: math (x, y, z) -> Three.js (x - 20, z * zScale, -(y - 2))
+        // So math +x = right, math +y = into/back -> flip sign so math +y = back-up on top view!
+        // Specifically: Three (X, Y, Z) = (mx - 20, mz * zScale, 2 - my)
+        const grid = new THREE.GridHelper(64, 16, 0x64748b, 0x94a3b8);
+        grid.material.opacity = 0.28;
+        grid.material.transparent = true;
+        root.add(grid);
+
+        // Plane z = 1 translucent sheet
+        const planeGeo = new THREE.PlaneGeometry(52, 22);
+        const planeMat = new THREE.MeshBasicMaterial({
+          color: 0x6366f1,
+          transparent: true,
+          opacity: 0.08,
+          side: THREE.DoubleSide
+        });
+        const z1Plane = new THREE.Mesh(planeGeo, planeMat);
+        z1Plane.rotation.x = -Math.PI / 2;
+        z1Plane.position.set(0, 1, 0);
+        root.add(z1Plane);
+
+        // Axes lines (X=red, Y=green, Z(vertical)=blue)
+        const axesGroup = new THREE.Group();
+        root.add(axesGroup);
+
+        // Dynamic geometry container rebuilt when exaggerateZ changes
+        const dynamicGroup = new THREE.Group();
+        root.add(dynamicGroup);
+
+        threeObj = { renderer, scene, camera, root, z1Plane, grid, axesGroup, dynamicGroup, labelAnchors: [] };
+        state.threeReady = true;
+        rebuildThreeGeometry();
+        return true;
+      } catch (e) {
+        console.warn('Three.js init failed, using Canvas 3D fallback:', e);
+        state.threeReady = false;
+        return false;
+      }
+    }
+    // Pure Canvas 2D 3D-Projected fallback (used automatically if WebGL is unavailable)
+    // Uses the exact same camera-basis perspective math as Three.js PerspectiveCamera(42).
+    function renderModeB1Fallback(w, h) {
+      const ctx = ctx2d;
+      ctx.clearRect(0, 0, w, h);
+      const dark = isDark();
+      const o = state.orbit;
+      o.theta += (o.targetTheta - o.theta) * 0.14;
+      o.phi += (o.targetPhi - o.phi) * 0.14;
+      o.radius += (o.targetRadius - o.radius) * 0.14;
+
+      const zScale = state.exaggerateZ ? 5 : 1;
+      const target = { x: 0, y: state.exaggerateZ ? 3.5 : 1, z: 0 };
+      const sinPhi = Math.sin(o.phi);
+      const camPos = {
+        x: o.radius * sinPhi * Math.sin(o.theta),
+        y: o.radius * Math.cos(o.phi),
+        z: o.radius * sinPhi * Math.cos(o.theta)
+      };
+
+      // Orthonormal camera basis matching Three.js lookAt(target) with world up (0, 1, 0)
+      const norm = (v) => {
+        const l = Math.hypot(v.x, v.y, v.z) || 1;
+        return { x: v.x / l, y: v.y / l, z: v.z / l };
+      };
+      const cross = (u, v) => ({
+        x: u.y * v.z - u.z * v.y,
+        y: u.z * v.x - u.x * v.z,
+        z: u.x * v.y - u.y * v.x
+      });
+      const dot = (u, v) => u.x * v.x + u.y * v.y + u.z * v.z;
+
+      const fwd = norm({ x: target.x - camPos.x, y: target.y - camPos.y, z: target.z - camPos.z });
+      const right = norm(cross(fwd, { x: 0, y: 1, z: 0 }));
+      const up = cross(right, fwd);
+      const focal = (h * 0.5) / Math.tan((42 * Math.PI) / 360);
+
+      // Project math coordinate (x, y, z) -> Three.js world (mx-20, mz*zScale, 2-my) -> screen
+      function p3(pt) {
+        const wx = pt.x - 20;
+        const wy = pt.z * zScale;
+        const wz = 2 - pt.y;
+        const v = { x: wx - camPos.x, y: wy - camPos.y, z: wz - camPos.z };
+        const cz = dot(v, fwd);
+        if (cz <= 0.5) return null;
+        return {
+          x: w * 0.5 + (dot(v, right) / cz) * focal,
+          y: h * 0.5 - (dot(v, up) / cz) * focal
+        };
+      }
+
+      function drawSeg(ptA, ptB, color, width = 1.6, dash = []) {
+        const a = p3(ptA);
+        const b = p3(ptB);
+        if (!a || !b) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 1. Base reference grid on z = 0
+      const gridColor = dark ? 'rgba(148,163,184,0.18)' : 'rgba(100,116,139,0.22)';
+      for (let gx = -12; gx <= 52; gx += 8) {
+        drawSeg({ x: gx, y: -30, z: 0 }, { x: gx, y: 34, z: 0 }, gridColor, 1);
+      }
+      for (let gy = -30; gy <= 34; gy += 8) {
+        drawSeg({ x: -12, y: gy, z: 0 }, { x: 52, y: gy, z: 0 }, gridColor, 1);
+      }
+
+      // 2. Translucent horizontal plane z = 1
+      const pl = [
+        p3({ x: -6, y: -9, z: 1 }),
+        p3({ x: 46, y: -9, z: 1 }),
+        p3({ x: 46, y: 13, z: 1 }),
+        p3({ x: -6, y: 13, z: 1 })
+      ];
+      if (pl.every(Boolean)) {
+        ctx.save();
+        ctx.fillStyle = dark ? 'rgba(99,102,241,0.12)' : 'rgba(99,102,241,0.08)';
+        ctx.strokeStyle = dark ? 'rgba(129,140,248,0.38)' : 'rgba(79,70,229,0.28)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(pl[0].x, pl[0].y);
+        for (let i = 1; i < pl.length; i++) ctx.lineTo(pl[i].x, pl[i].y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const pO = p3({ x: 0, y: 0, z: 0 });
+      const pA = p3(PART_B.A), pB = p3(PART_B.B), pC = p3(PART_B.C);
+      const pD = p3(PART_B.D), pE = p3(PART_B.E), pI = p3(PART_B.I);
+      const st = state.stage;
+
+      // 3. Coordinate axes (x, y, z) from origin O
+      const xEnd = p3({ x: 46, y: 0, z: 0 });
+      const yEnd = p3({ x: 0, y: 15, z: 0 });
+      const zEnd = p3({ x: 0, y: 0, z: state.exaggerateZ ? 3.2 : 12 });
+      if (pO && xEnd) { drawArrow2D(ctx, pO, xEnd, '#ef4444', 1.7, 7); drawTagText(ctx, xEnd.x + 10, xEnd.y, 'x', '#ef4444'); }
+      if (pO && yEnd) { drawArrow2D(ctx, pO, yEnd, '#22c55e', 1.7, 7); drawTagText(ctx, yEnd.x, yEnd.y - 10, 'y', '#22c55e'); }
+      if (pO && zEnd) { drawArrow2D(ctx, pO, zEnd, '#3b82f6', 1.7, 7); drawTagText(ctx, zEnd.x, zEnd.y - 10, 'z', '#3b82f6'); }
+
+      // 4. Triangle ABC on plane z = 1
+      if (pA && pB && pC) {
+        ctx.save();
+        ctx.fillStyle = dark ? 'rgba(20,184,166,0.18)' : 'rgba(13,148,136,0.15)';
+        ctx.strokeStyle = dark ? '#cbd5e1' : '#334155';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pA.x, pA.y);
+        ctx.lineTo(pB.x, pB.y);
+        ctx.lineTo(pC.x, pC.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 5. Angle bisectors AD & BE
+      drawSeg(PART_B.A, PART_B.D, COLORS.D, 1.8, [5, 3]);
+      drawSeg(PART_B.B, PART_B.E, COLORS.E, 1.8, [5, 3]);
+
+      // 6. Inscribed circle on z = 1
+      ctx.save();
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i <= 64; i++) {
+        const ang = (i / 64) * Math.PI * 2;
+        const sp = p3({
+          x: PART_B.I.x + PART_B.r * Math.cos(ang),
+          y: PART_B.I.y + PART_B.r * Math.sin(ang),
+          z: 1
+        });
+        if (!sp) continue;
+        if (!started) { ctx.moveTo(sp.x, sp.y); started = true; } else { ctx.lineTo(sp.x, sp.y); }
+      }
+      ctx.strokeStyle = COLORS.I;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
+      // 7. Vertical drop lines from z = 1 to z = 0
+      if (state.showDropLines) {
+        const dropPts = [
+          [PART_B.A, COLORS.A],
+          [PART_B.B, COLORS.B],
+          [PART_B.C, COLORS.C],
+          ...(st >= 2 ? [[PART_B.I, COLORS.I]] : [])
+        ];
+        dropPts.forEach(([pt, col]) => {
+          const foot = { x: pt.x, y: pt.y, z: 0 };
+          drawSeg(pt, foot, col + 'b0', 1.4, [4, 3]);
+          const sf = p3(foot);
+          if (sf) drawPoint2D(ctx, sf, col, '', 3.5, false);
+        });
+      }
+
+      // 8. Position vectors OA, OB, OC, and OI (stage >= 2)
+      if (pO && pA) drawArrow2D(ctx, pO, pA, COLORS.A, 2.3, 8);
+      if (pO && pB) drawArrow2D(ctx, pO, pB, COLORS.B, 2.3, 8);
+      if (pO && pC) drawArrow2D(ctx, pO, pC, COLORS.C, 2.3, 8);
+      if (st >= 2 && pO && pI) drawArrow2D(ctx, pO, pI, COLORS.I, 3.0, 10);
+
+      // 9. Cross product normal preview on stage >= 3
+      if (st >= 3 && pI) {
+        const nTip = p3({ x: PART_B.I.x, y: PART_B.I.y, z: state.exaggerateZ ? 2.6 : 9 });
+        if (nTip) {
+          drawArrow2D(ctx, pI, nTip, '#dc2626', 2.6, 9);
+          drawTagText(ctx, nTip.x, nTip.y - 12, '+k', '#dc2626');
+        }
+      }
+
+      // 10. Vertices & crisp labels
+      if (pO) drawPoint2D(ctx, pO, COLORS.O, 'O(0,0,0)', 5, false, { x: -24, y: 15 });
+      if (pD) drawPoint2D(ctx, pD, COLORS.D, 'D', 4.8, false, { x: 0, y: 15 });
+      if (pE) drawPoint2D(ctx, pE, COLORS.E, 'E', 4.8, false, { x: -14, y: -12 });
+      if (pA) drawPoint2D(ctx, pA, COLORS.A, 'A(35,9,1)', 6, false, { x: 0, y: -16 });
+      if (pB) drawPoint2D(ctx, pB, COLORS.B, 'B(40,−3,1)', 6, false, { x: 24, y: 16 });
+      if (pC) drawPoint2D(ctx, pC, COLORS.C, 'C(0,−3,1)', 6, false, { x: -12, y: 16 });
+      if (st >= 2 && pI) drawPoint2D(ctx, pI, COLORS.I, 'I(32, 7/3, 1)', 7, false, { x: -18, y: -16 });
+    }
+
+    function makeThreeArrow(from, to, hexColor, shaftRadius = 0.24) {
+      const group = new THREE.Group();
+      const dir = new THREE.Vector3().subVectors(to, from);
+      const len = dir.length();
+      if (len < 0.05) return group;
+      const headLen = Math.min(2.2, len * 0.28);
+      const mat = new THREE.MeshStandardMaterial({ color: hexColor, roughness: 0.35, metalness: 0.1 });
+
+      const shaftLen = Math.max(0.01, len - headLen);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(shaftRadius, shaftRadius, shaftLen, 10), mat);
+      shaft.position.y = shaftLen / 2;
+      group.add(shaft);
+
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(shaftRadius * 2.5, headLen, 12), mat);
+      cone.position.y = shaftLen + headLen / 2;
+      group.add(cone);
+
+      group.position.copy(from);
+      group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      return group;
+    }
+
+    function makeSphere(pos, hexColor, radius = 0.85) {
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(radius, 18, 18),
+        new THREE.MeshStandardMaterial({ color: hexColor, roughness: 0.25, metalness: 0.15 })
+      );
+      mesh.position.copy(pos);
+      return mesh;
+    }
+
+    function makeLine(pts, hexColor, dashed = false, opacity = 1) {
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = dashed
+        ? new THREE.LineDashedMaterial({ color: hexColor, dashSize: 0.9, gapSize: 0.6, transparent: opacity < 1, opacity })
+        : new THREE.LineBasicMaterial({ color: hexColor, transparent: opacity < 1, opacity });
+      const line = new THREE.Line(geo, mat);
+      if (dashed) line.computeLineDistances();
+      return line;
+    }
+
+    function rebuildThreeGeometry() {
+      if (!threeObj) return;
+      const { dynamicGroup, axesGroup, z1Plane, grid } = threeObj;
+
+      // Clear previous objects
+      while (dynamicGroup.children.length) dynamicGroup.remove(dynamicGroup.children[0]);
+      while (axesGroup.children.length) axesGroup.remove(axesGroup.children[0]);
+
+      const zScale = state.exaggerateZ ? 5 : 1;
+      z1Plane.position.y = zScale;
+      grid.material.color.setHex(isDark() ? 0x334155 : 0x94a3b8);
+
+      const pO = mathToThree({ x: 0, y: 0, z: 0 }, zScale);
+      const pA = mathToThree(PART_B.A, zScale);
+      const pB = mathToThree(PART_B.B, zScale);
+      const pC = mathToThree(PART_B.C, zScale);
+      const pD = mathToThree(PART_B.D, zScale);
+      const pE = mathToThree(PART_B.E, zScale);
+      const pI = mathToThree(PART_B.I, zScale);
+
+      // Axes from O
+      axesGroup.add(makeThreeArrow(pO, mathToThree({ x: 46, y: 0, z: 0 }, zScale), 0xef4444, 0.14));
+      axesGroup.add(makeThreeArrow(pO, mathToThree({ x: 0, y: 15, z: 0 }, zScale), 0x22c55e, 0.14));
+      axesGroup.add(makeThreeArrow(pO, mathToThree({ x: 0, y: 0, z: state.exaggerateZ ? 3.2 : 12 }, zScale), 0x3b82f6, 0.14));
+
+      // Triangle mesh & outline on z = 1
+      const triGeo = new THREE.BufferGeometry().setFromPoints([pA, pB, pC]);
+      triGeo.computeVertexNormals();
+      const triMat = new THREE.MeshBasicMaterial({ color: 0x14b8a6, transparent: true, opacity: 0.16, side: THREE.DoubleSide });
+      dynamicGroup.add(new THREE.Mesh(triGeo, triMat));
+      dynamicGroup.add(makeLine([pA, pB, pC, pA], 0x334155, false, 0.85));
+
+      // Angle bisectors AD & BE
+      dynamicGroup.add(makeLine([pA, pD], 0xd97706, true));
+      dynamicGroup.add(makeLine([pB, pE], 0x7c3aed, true));
+
+      // Inscribed circle on z = 1
+      const cPts = [];
+      for (let i = 0; i <= 64; i++) {
+        const ang = (i / 64) * Math.PI * 2;
+        cPts.push(mathToThree({
+          x: PART_B.I.x + PART_B.r * Math.cos(ang),
+          y: PART_B.I.y + PART_B.r * Math.sin(ang),
+          z: 1
+        }, zScale));
+      }
+      dynamicGroup.add(makeLine(cPts, 0x0d9488, false, 0.95));
+
+      // Position vectors OA, OB, OC, OI
+      const st = state.stage;
+      dynamicGroup.add(makeThreeArrow(pO, pA, 0xe11d48, 0.24));
+      dynamicGroup.add(makeThreeArrow(pO, pB, 0x2563eb, 0.24));
+      dynamicGroup.add(makeThreeArrow(pO, pC, 0x059669, 0.24));
+      if (st >= 2) {
+        dynamicGroup.add(makeThreeArrow(pO, pI, 0x0d9488, 0.34));
+      }
+
+      // Vertical drop lines from z=1 to z=0
+      if (state.showDropLines) {
+        [
+          [PART_B.A, 0xe11d48],
+          [PART_B.B, 0x2563eb],
+          [PART_B.C, 0x059669],
+          [PART_B.I, 0x0d9488]
+        ].forEach(([pt, col]) => {
+          const top = mathToThree(pt, zScale);
+          const bot = mathToThree({ x: pt.x, y: pt.y, z: 0 }, zScale);
+          dynamicGroup.add(makeLine([top, bot], col, true, 0.7));
+          dynamicGroup.add(makeSphere(bot, col, 0.38));
+        });
+      }
+
+      // Spheres
+      dynamicGroup.add(makeSphere(pO, 0x64748b, 0.65));
+      dynamicGroup.add(makeSphere(pA, 0xe11d48, 0.95));
+      dynamicGroup.add(makeSphere(pB, 0x2563eb, 0.95));
+      dynamicGroup.add(makeSphere(pC, 0x059669, 0.95));
+      dynamicGroup.add(makeSphere(pD, 0xd97706, 0.62));
+      dynamicGroup.add(makeSphere(pE, 0x7c3aed, 0.62));
+      if (st >= 2) {
+        dynamicGroup.add(makeSphere(pI, 0x0d9488, 1.05));
+      }
+
+      // Cross product normal preview on Stage 3
+      if (st >= 3) {
+        const normalTip = mathToThree({ x: PART_B.I.x, y: PART_B.I.y, z: state.exaggerateZ ? 2.6 : 9 }, zScale);
+        dynamicGroup.add(makeThreeArrow(pI, normalTip, 0xdc2626, 0.19));
+      }
+
+      // Update projected HTML label anchors
+      threeObj.labelAnchors = [
+        { pos: pO, text: 'O(0,0,0)', color: '#64748b' },
+        { pos: pA, text: 'A(35,9,1)', color: COLORS.A },
+        { pos: pB, text: 'B(40,−3,1)', color: COLORS.B },
+        { pos: pC, text: 'C(0,−3,1)', color: COLORS.C },
+        { pos: pD, text: 'D', color: COLORS.D },
+        { pos: pE, text: 'E', color: COLORS.E },
+        ...(st >= 2 ? [{ pos: pI, text: 'I(32, 7/3, 1)', color: COLORS.I }] : []),
+        { pos: mathToThree({ x: 47, y: 0, z: 0 }, zScale), text: 'x', color: '#ef4444' },
+        { pos: mathToThree({ x: 0, y: 16, z: 0 }, zScale), text: 'y', color: '#22c55e' },
+        { pos: mathToThree({ x: 0, y: 0, z: state.exaggerateZ ? 3.4 : 12.8 }, zScale), text: 'z', color: '#3b82f6' }
+      ];
+
+      // Build DOM label elements once
+      labels3dLayer.innerHTML = '';
+      const dark = isDark();
+      threeObj.labelAnchors.forEach((anc) => {
+        const el = document.createElement('div');
+        el.className = 'label-3d';
+        el.textContent = anc.text;
+        el.style.color = anc.color;
+        el.style.background = dark ? 'rgba(15,23,42,0.88)' : 'rgba(255,255,255,0.92)';
+        el.style.border = `1px solid ${anc.color}55`;
+        labels3dLayer.appendChild(el);
+        anc.el = el;
+      });
+    }
+
+    function renderModeB1Three() {
+      if (!threeObj) return;
+      const rect = canvas3dWrap.getBoundingClientRect();
+      const w = Math.max(10, rect.width);
+      const h = Math.max(10, rect.height);
+      threeObj.renderer.setSize(w, h, false);
+      threeObj.camera.aspect = w / h;
+      threeObj.camera.updateProjectionMatrix();
+
+      // Smooth orbit damping
+      const o = state.orbit;
+      o.theta += (o.targetTheta - o.theta) * 0.14;
+      o.phi += (o.targetPhi - o.phi) * 0.14;
+      o.radius += (o.targetRadius - o.radius) * 0.14;
+
+      const sinPhi = Math.sin(o.phi);
+      threeObj.camera.position.set(
+        o.radius * sinPhi * Math.sin(o.theta),
+        o.radius * Math.cos(o.phi),
+        o.radius * sinPhi * Math.cos(o.theta)
+      );
+      threeObj.camera.lookAt(0, state.exaggerateZ ? 3.5 : 1, 0);
+
+      threeObj.renderer.render(threeObj.scene, threeObj.camera);
+
+      // Update projected HTML labels
+      threeObj.labelAnchors.forEach((anc) => {
+        const v = anc.pos.clone().project(threeObj.camera);
+        if (v.z > 1) {
+          anc.el.style.opacity = '0';
+          return;
+        }
+        const sx = (v.x * 0.5 + 0.5) * w;
+        const sy = (-v.y * 0.5 + 0.5) * h;
+        anc.el.style.left = `${sx}px`;
+        anc.el.style.top = `${sy}px`;
+        anc.el.style.opacity = '1';
+      });
+    }
+
+    // Pure Canvas 2D 3D-Projected fallback (only used if WebGL/Three.js unavailable)
+    function renderModeB1Fallback(w, h) {
+      const ctx = ctx2d;
+      ctx.clearRect(0, 0, w, h);
+      const o = state.orbit;
+      o.theta += (o.targetTheta - o.theta) * 0.14;
+      o.phi += (o.targetPhi - o.phi) * 0.14;
+      const zScale = state.exaggerateZ ? 5 : 1;
+      const sc = Math.min(w / 62, h / 46);
+
+      function p3(pt) {
+        const x = pt.x - 20;
+        const y = pt.z * zScale;
+        const z = 2 - pt.y;
+        const ct = Math.cos(o.theta), st = Math.sin(o.theta);
+        const cp = Math.cos(o.phi - Math.PI / 2), sp = Math.sin(o.phi - Math.PI / 2);
+        const x1 = x * ct - z * st;
+        const z1 = x * st + z * ct;
+        const y2 = y * cp - z1 * sp;
+        return { x: w * 0.5 + x1 * sc, y: h * 0.56 - y2 * sc };
+      }
+      const pO = p3({ x: 0, y: 0, z: 0 });
+      const pA = p3(PART_B.A), pB = p3(PART_B.B), pC = p3(PART_B.C), pI = p3(PART_B.I);
+      ctx.save();
+      ctx.fillStyle = 'rgba(13,148,136,0.14)';
+      ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.lineTo(pC.x, pC.y); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      drawArrow2D(ctx, pO, pA, COLORS.A, 2.5, 9);
+      drawArrow2D(ctx, pO, pB, COLORS.B, 2.5, 9);
+      drawArrow2D(ctx, pO, pC, COLORS.C, 2.5, 9);
+      drawArrow2D(ctx, pO, pI, COLORS.I, 3.0, 10);
+      drawPoint2D(ctx, pO, COLORS.O, 'O', 5, false);
+      drawPoint2D(ctx, pA, COLORS.A, 'A', 6, false);
+      drawPoint2D(ctx, pB, COLORS.B, 'B', 6, false);
+      drawPoint2D(ctx, pC, COLORS.C, 'C', 6, false);
+      drawPoint2D(ctx, pI, COLORS.I, 'I', 7, false);
+    }
+
+    // =========================================================================
+    // 9. OVERLAY EQUATION & LIVE METRICS PANEL
+    // =========================================================================
+    function updateCanvasOverlay() {
+      const lang = state.lang;
+      const st = state.stage;
+      let tex = '';
+      if (state.mode === 'a1') {
+        const lines = lang === 'en'
+          ? [
+              String.raw`Angle bisector $AD$ splits $\angle BAC$ equally`,
+              String.raw`$BD : DC = c : b$`,
+              String.raw`$\overrightarrow{OD} = \frac{b}{b+c}\overrightarrow{OB} + \frac{c}{b+c}\overrightarrow{OC}$`,
+              String.raw`$\overrightarrow{AD} = -\overrightarrow{OA} + \frac{b}{b+c}\overrightarrow{OB} + \frac{c}{b+c}\overrightarrow{OC}$`
+            ]
+          : [
+              String.raw`角平分線 $AD$ 平分 $\angle BAC$`,
+              String.raw`$BD : DC = c : b$`,
+              String.raw`$\overrightarrow{OD} = \frac{b}{b+c}\overrightarrow{OB} + \frac{c}{b+c}\overrightarrow{OC}$`,
+              String.raw`$\overrightarrow{AD} = -\overrightarrow{OA} + \frac{b}{b+c}\overrightarrow{OB} + \frac{c}{b+c}\overrightarrow{OC}$`
+            ];
+        tex = lines[st];
+      } else if (state.mode === 'a2') {
+        const m = computeTriMetrics(state.tri);
+        const lines = lang === 'en'
+          ? [
+              String.raw`Bisectors $AD, BE$ meet at incentre $J$`,
+              String.raw`$\overrightarrow{AJ} = \frac{b+c}{a+b+c}\overrightarrow{AD} \approx ${m.kAExact.toFixed(3)}\overrightarrow{AD}$`,
+              String.raw`$\overrightarrow{BJ} = \frac{a+c}{a+b+c}\overrightarrow{BE} \approx ${m.kBExact.toFixed(3)}\overrightarrow{BE}$`,
+              String.raw`Since $0 < k_A, k_B < 1$, $AD \cap BE = \{J\}$`
+            ]
+          : [
+              String.raw`角平分線 $AD, BE$ 相交於內心 $J$`,
+              String.raw`$\overrightarrow{AJ} = \frac{b+c}{a+b+c}\overrightarrow{AD} \approx ${m.kAExact.toFixed(3)}\overrightarrow{AD}$`,
+              String.raw`$\overrightarrow{BJ} = \frac{a+c}{a+b+c}\overrightarrow{BE} \approx ${m.kBExact.toFixed(3)}\overrightarrow{BE}$`,
+              String.raw`因 $0 < k_A, k_B < 1$，故 $AD \cap BE = \{J\}$`
+            ];
+        tex = lines[st];
+      } else if (state.mode === 'b1') {
+        const lines = lang === 'en'
+          ? [
+              String.raw`All vertices lie on the horizontal plane $z = 1$`,
+              String.raw`$a = 40,\; b = 37,\; c = 13 \implies a+b+c = 90$`,
+              String.raw`$\overrightarrow{OI} = \frac{40\overrightarrow{OA} + 37\overrightarrow{OB} + 13\overrightarrow{OC}}{90}$`,
+              String.raw`$\overrightarrow{OI} = 32\mathbf{i} + \frac{7}{3}\mathbf{j} + \mathbf{k}$`
+            ]
+          : [
+              String.raw`所有頂點均位於水平面 $z = 1$`,
+              String.raw`$a = 40,\; b = 37,\; c = 13 \implies a+b+c = 90$`,
+              String.raw`$\overrightarrow{OI} = \frac{40\overrightarrow{OA} + 37\overrightarrow{OB} + 13\overrightarrow{OC}}{90}$`,
+              String.raw`$\overrightarrow{OI} = 32\mathbf{i} + \frac{7}{3}\mathbf{j} + \mathbf{k}$`
+            ];
+        tex = lines[st];
+      } else {
+        const lines = lang === 'en'
+          ? [
+              String.raw`$\overrightarrow{AI} = -3\mathbf{i} - \frac{20}{3}\mathbf{j},\; \overrightarrow{AB} = 5\mathbf{i} - 12\mathbf{j}$`,
+              String.raw`$\left|\overrightarrow{AI} \times \overrightarrow{AB}\right| = \frac{208}{3}$ (parallelogram area)`,
+              String.raw`Shear preserves area: $\text{base } 13 \times \text{height } r = \frac{208}{3}$`,
+              String.raw`$r = \frac{208/3}{13} = \frac{16}{3}$`
+            ]
+          : [
+              String.raw`$\overrightarrow{AI} = -3\mathbf{i} - \frac{20}{3}\mathbf{j},\; \overrightarrow{AB} = 5\mathbf{i} - 12\mathbf{j}$`,
+              String.raw`$\left|\overrightarrow{AI} \times \overrightarrow{AB}\right| = \frac{208}{3}$（平行四邊形面積）`,
+              String.raw`推移變形面積不變：底 $13 \times$ 高 $r = \frac{208}{3}$`,
+              String.raw`$r = \frac{208/3}{13} = \frac{16}{3}$`
+            ];
+        tex = lines[st];
+      }
+      canvasOverlayBox.innerHTML = tex;
+      renderMathIn(canvasOverlayBox);
+    }
+
+    function updateLiveMetrics() {
+      const c = I18N[state.lang].controls;
+      if (state.mode === 'a1' || state.mode === 'a2') {
+        const m = computeTriMetrics(state.tri);
+        // Scale to familiar ~40 unit display
+        const s = 40 / Math.max(0.1, computeTriMetrics(EXACT_PARTB_2D).a);
+        const sa = (m.a * s).toFixed(1);
+        const sb = (m.b * s).toFixed(1);
+        const sc = (m.c * s).toFixed(1);
+        const wA = (m.wA * 100).toFixed(1);
+        const wB = (m.wB * 100).toFixed(1);
+        const wC = (m.wC * 100).toFixed(1);
+        const title = state.mode === 'a1' ? c.metricsTitleA1 : c.metricsTitleA2;
+        liveMetricsCard.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">${title}</h3>
+            <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400">a=${sa} · b=${sb} · c=${sc}</span>
+          </div>
+          <div class="w-full h-3.5 rounded-full overflow-hidden flex bg-slate-100 dark:bg-slate-800 shadow-inner">
+            <div style="width:${wA}%;background:${COLORS.A}" title="a/(a+b+c)"></div>
+            <div style="width:${wB}%;background:${COLORS.B}" title="b/(a+b+c)"></div>
+            <div style="width:${wC}%;background:${COLORS.C}" title="c/(a+b+c)"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-2 text-center text-[11px] font-semibold">
+            <div class="rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 py-1 px-1">
+              w<sub>A</sub> = ${wA}%
+            </div>
+            <div class="rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 py-1 px-1">
+              w<sub>B</sub> = ${wB}%
+            </div>
+            <div class="rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 py-1 px-1">
+              w<sub>C</sub> = ${wC}%
+            </div>
+          </div>
+          ${state.mode === 'a1' ? `
+            <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+              <span><strong>BD : DC</strong> = c : b = <span class="font-mono text-indigo-600 dark:text-indigo-400">${(m.c / m.b).toFixed(2)} : 1</span></span>
+              <span><strong>b/(b+c)</strong> = ${(m.b / (m.b + m.c)).toFixed(3)} · <strong>c/(b+c)</strong> = ${(m.c / (m.b + m.c)).toFixed(3)}</span>
+            </div>
+          ` : `
+            <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-1 text-xs text-slate-600 dark:text-slate-300">
+              <span><strong>k<sub>A</sub> = (b+c)/(a+b+c)</strong> = <span class="font-mono text-amber-600 dark:text-amber-400">${m.kAExact.toFixed(3)}</span></span>
+              <span><strong>k<sub>B</sub> = (a+c)/(a+b+c)</strong> = <span class="font-mono text-violet-600 dark:text-violet-400">${m.kBExact.toFixed(3)}</span></span>
+            </div>
+          `}
+        `;
+      } else if (state.mode === 'b1') {
+        liveMetricsCard.innerHTML = String.raw`
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">${c.metricsTitleB1}</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/35 border border-rose-200/70 dark:border-rose-900">
+              <div class="font-bold text-rose-700 dark:text-rose-300">A</div>
+              <div class="font-mono text-[11px]">(35, 9, 1)</div>
+            </div>
+            <div class="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/35 border border-blue-200/70 dark:border-blue-900">
+              <div class="font-bold text-blue-700 dark:text-blue-300">B</div>
+              <div class="font-mono text-[11px]">(40, −3, 1)</div>
+            </div>
+            <div class="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200/70 dark:border-emerald-900">
+              <div class="font-bold text-emerald-700 dark:text-emerald-300">C</div>
+              <div class="font-mono text-[11px]">(0, −3, 1)</div>
+            </div>
+            <div class="p-2 rounded-xl bg-teal-50 dark:bg-teal-950/35 border border-teal-200/70 dark:border-teal-900">
+              <div class="font-bold text-teal-700 dark:text-teal-300">I</div>
+              <div class="font-mono text-[11px]">(32, 7/3, 1)</div>
+            </div>
+          </div>
+        `;
+      } else {
+        liveMetricsCard.innerHTML = String.raw`
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">${c.metricsTitleB2}</h3>
+          <div class="grid grid-cols-3 gap-2 text-center text-xs">
+            <div class="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200/70 dark:border-amber-900">
+              <div class="text-[10px] text-amber-700 dark:text-amber-300 font-bold">Area $|\overrightarrow{AI}\times\overrightarrow{AB}|$</div>
+              <div class="font-mono font-bold text-sm mt-0.5">208 / 3</div>
+            </div>
+            <div class="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/35 border border-blue-200/70 dark:border-blue-900">
+              <div class="text-[10px] text-blue-700 dark:text-blue-300 font-bold">Base $|\overrightarrow{AB}|$</div>
+              <div class="font-mono font-bold text-sm mt-0.5">13</div>
+            </div>
+            <div class="p-2 rounded-xl bg-teal-50 dark:bg-teal-950/35 border border-teal-200/70 dark:border-teal-900">
+              <div class="text-[10px] text-teal-700 dark:text-teal-300 font-bold">Inradius $r$</div>
+              <div class="font-mono font-bold text-sm mt-0.5">16 / 3</div>
+            </div>
+          </div>
+        `;
+        renderMathIn(liveMetricsCard);
+      }
+    }
+
+    // =========================================================================
+    // 10. BUILD STUDIO CONTROLS & DYNAMIC UI
+    // =========================================================================
+    function renderControls() {
+      const c = I18N[state.lang].controls;
+      const stageNames =
+        state.mode === 'a1' ? c.stageLabelsA1 :
+        state.mode === 'a2' ? c.stageLabelsA2 :
+        state.mode === 'b1' ? c.stageLabelsB1 : c.stageLabelsB2;
+
+      let extraHTML = '';
+      if (state.mode === 'a1') {
+        extraHTML = `
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button data-preset="partb" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 cursor-pointer">${c.resetPartB}</button>
+            <button data-preset="equilateral" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 cursor-pointer">${c.equilateral}</button>
+            <button data-preset="right" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 cursor-pointer">${c.rightTri}</button>
+          </div>
+        `;
+      } else if (state.mode === 'a2') {
+        const m = computeTriMetrics(state.tri);
+        extraHTML = `
+          <div class="space-y-2.5">
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-medium text-amber-700 dark:text-amber-300">${c.kASlider}</span>
+                <span id="kA-readout" class="font-mono font-bold text-slate-700 dark:text-slate-200">${state.kA.toFixed(3)}</span>
+              </div>
+              <input id="slider-kA" type="range" min="0" max="1" step="0.005" value="${state.kA}" class="studio-slider w-full bg-amber-200 dark:bg-amber-900/60" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-medium text-violet-700 dark:text-violet-300">${c.kBSlider}</span>
+                <span id="kB-readout" class="font-mono font-bold text-slate-700 dark:text-slate-200">${state.kB.toFixed(3)}</span>
+              </div>
+              <input id="slider-kB" type="range" min="0" max="1" step="0.005" value="${state.kB}" class="studio-slider w-full bg-violet-200 dark:bg-violet-900/60" />
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+              <button id="btn-lock-j" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white cursor-pointer">${c.lockJ}</button>
+              <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer select-none">
+                <input id="chk-cf" type="checkbox" ${state.showCF ? 'checked' : ''} class="rounded text-pink-600" />
+                <span>${c.showCF}</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer select-none">
+                <input id="chk-circle2d" type="checkbox" ${state.showCircle2D ? 'checked' : ''} class="rounded text-teal-600" />
+                <span>${c.showCircle}</span>
+              </label>
+            </div>
+          </div>
+        `;
+      } else if (state.mode === 'b1') {
+        extraHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button data-cam="3d" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 cursor-pointer">${c.view3D}</button>
+              <button data-cam="top" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 cursor-pointer">${c.viewTop}</button>
+              <button data-cam="side" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 cursor-pointer">${c.viewSide}</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="chk-drop" type="checkbox" ${state.showDropLines ? 'checked' : ''} class="rounded text-indigo-600" />
+                <span>${c.showDropLines}</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="chk-zex" type="checkbox" ${state.exaggerateZ ? 'checked' : ''} class="rounded text-teal-600" />
+                <span>${c.exaggerateZ}</span>
+              </label>
+            </div>
+          </div>
+        `;
+      } else {
+        extraHTML = `
+          <div class="space-y-2.5">
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-medium text-amber-700 dark:text-amber-300">${c.shearSlider}</span>
+                <span id="shear-readout" class="font-mono font-bold">${Math.round(state.shear * 100)}%</span>
+              </div>
+              <input id="slider-shear" type="range" min="0" max="1" step="0.01" value="${state.shear}" class="studio-slider w-full bg-amber-200 dark:bg-amber-900/60" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-medium text-rose-700 dark:text-rose-300">${c.tiltSlider}</span>
+                <span id="tilt-readout" class="font-mono font-bold">${Math.round(state.tilt * 60)}°</span>
+              </div>
+              <input id="slider-tilt" type="range" min="0" max="1" step="0.01" value="${state.tilt}" class="studio-slider w-full bg-rose-200 dark:bg-rose-900/60" />
+            </div>
+          </div>
+        `;
+      }
+
+      studioControlsEl.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button id="btn-play-pause" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm cursor-pointer">
+              <span>${state.playing ? '❚❚' : '▶'}</span>
+              <span>${state.playing ? c.pause : c.play}</span>
+            </button>
+            <button id="btn-replay" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 cursor-pointer">↺ ${c.replay}</button>
+          </div>
+          <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            ${c.stage}: <span class="text-indigo-600 dark:text-indigo-400">${state.stage + 1} / 4</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5">
+          ${stageNames.map((lbl, idx) => `
+            <button data-stage="${idx}" type="button"
+              class="stage-btn px-1.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold border transition cursor-pointer truncate ${
+                state.stage === idx
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                  : 'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+              }">${idx + 1}. ${lbl}</button>
+          `).join('')}
+        </div>
+        ${extraHTML}
+      `;
+
+      renderMathIn(studioControlsEl);
+      bindControlListeners();
+    }
+
+    function bindControlListeners() {
+      const pp = document.getElementById('btn-play-pause');
+      if (pp) pp.onclick = () => {
+        state.playing = !state.playing;
+        renderControls();
+      };
+      const rp = document.getElementById('btn-replay');
+      if (rp) rp.onclick = () => {
+        state.stage = 0;
+        state.animProgress = 0;
+        state.playing = true;
+        if (state.mode === 'b2') state.shear = 0;
+        if (state.mode === 'b1' && state.threeReady) rebuildThreeGeometry();
+        updateCanvasOverlay();
+        renderControls();
+      };
+      studioControlsEl.querySelectorAll('.stage-btn').forEach((btn) => {
+        btn.onclick = () => {
+          state.stage = Number(btn.dataset.stage);
+          state.animProgress = state.stage === 3 ? 1 : 0;
+          state.playing = state.stage !== 3;
+          if (state.mode === 'b2') {
+            state.shear = state.stage >= 2 ? 1 : 0;
+            if (state.stage === 2) { state.shear = 0; state.playing = true; }
+          }
+          if (state.mode === 'b1' && state.threeReady) rebuildThreeGeometry();
+          updateCanvasOverlay();
+          renderControls();
+        };
+      });
+      studioControlsEl.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.onclick = () => {
+          const p = btn.dataset.preset;
+          const src = p === 'partb' ? EXACT_PARTB_2D : TRI_PRESETS[p];
+          state.tri.O = { ...src.O };
+          state.tri.A = { ...src.A };
+          state.tri.B = { ...src.B };
+          state.tri.C = { ...src.C };
+          updateLiveMetrics();
+          updateCanvasOverlay();
+        };
+      });
+      const sKA = document.getElementById('slider-kA');
+      if (sKA) sKA.oninput = (e) => {
+        state.kA = Number(e.target.value);
+        state.playing = false;
+        state.stage = Math.max(1, state.stage);
+        document.getElementById('kA-readout').textContent = state.kA.toFixed(3);
+        const m = computeTriMetrics(state.tri);
+        if (Math.abs(state.kA - m.kAExact) < 0.015) {
+          state.kA = m.kAExact;
+          showToast(I18N[state.lang].controls.collinearLock);
+        }
+      };
+      const sKB = document.getElementById('slider-kB');
+      if (sKB) sKB.oninput = (e) => {
+        state.kB = Number(e.target.value);
+        state.playing = false;
+        state.stage = Math.max(2, state.stage);
+        document.getElementById('kB-readout').textContent = state.kB.toFixed(3);
+        const m = computeTriMetrics(state.tri);
+        if (Math.abs(state.kB - m.kBExact) < 0.015) {
+          state.kB = m.kBExact;
+          showToast(I18N[state.lang].controls.collinearLockB);
+        }
+      };
+      const lockJ = document.getElementById('btn-lock-j');
+      if (lockJ) lockJ.onclick = () => {
+        const m = computeTriMetrics(state.tri);
+        state.kA = m.kAExact;
+        state.kB = m.kBExact;
+        state.stage = 3;
+        state.animProgress = 1;
+        state.playing = false;
+        renderControls();
+        updateCanvasOverlay();
+      };
+      const chkCF = document.getElementById('chk-cf');
+      if (chkCF) chkCF.onchange = (e) => { state.showCF = e.target.checked; };
+      const chkC2 = document.getElementById('chk-circle2d');
+      if (chkC2) chkC2.onchange = (e) => { state.showCircle2D = e.target.checked; };
+
+      const chkDrop = document.getElementById('chk-drop');
+      if (chkDrop) chkDrop.onchange = (e) => {
+        state.showDropLines = e.target.checked;
+        rebuildThreeGeometry();
+      };
+      const chkZex = document.getElementById('chk-zex');
+      if (chkZex) chkZex.onchange = (e) => {
+        state.exaggerateZ = e.target.checked;
+        rebuildThreeGeometry();
+      };
+      studioControlsEl.querySelectorAll('.cam-btn').forEach((btn) => {
+        btn.onclick = () => {
+          const cam = btn.dataset.cam;
+          if (cam === '3d') {
+            state.orbit.targetTheta = 0.72;
+            state.orbit.targetPhi = 1.05;
+            state.orbit.targetRadius = 74;
+          } else if (cam === 'top') {
+            state.orbit.targetTheta = 0.001;
+            state.orbit.targetPhi = 0.06;
+            state.orbit.targetRadius = 72;
+          } else if (cam === 'side') {
+            state.orbit.targetTheta = 0.0;
+            state.orbit.targetPhi = 1.50;
+            state.orbit.targetRadius = 70;
+          }
+        };
+      });
+
+      const sShear = document.getElementById('slider-shear');
+      if (sShear) sShear.oninput = (e) => {
+        state.shear = Number(e.target.value);
+        state.stage = Math.max(1, state.stage);
+        state.playing = false;
+        document.getElementById('shear-readout').textContent = `${Math.round(state.shear * 100)}%`;
+      };
+      const sTilt = document.getElementById('slider-tilt');
+      if (sTilt) sTilt.oninput = (e) => {
+        state.tilt = Number(e.target.value);
+        document.getElementById('tilt-readout').textContent = `${Math.round(state.tilt * 60)}°`;
+      };
+    }
+
+    // =========================================================================
+    // 11. FULL LANGUAGE RENDERING (Header, Problem, Solutions, Tabs, Studio)
+    // =========================================================================
+    function renderAllContent() {
+      const t = I18N[state.lang];
+      document.documentElement.lang = state.lang === 'zh' ? 'zh-Hant' : 'en';
+
+      document.getElementById('header-title').textContent = t.headerTitle;
+      document.getElementById('header-subtitle').textContent = t.headerSubtitle;
+      document.getElementById('lang-btn-label').textContent = t.langBtnLabel;
+      document.getElementById('jump-lab-text').textContent = t.jumpLab;
+      document.getElementById('toggle-all-btn').textContent = state.notesExpanded ? t.collapseAll : t.expandAll;
+      document.getElementById('studio-title-text').textContent = t.studioTitle;
+      document.getElementById('studio-hint-badge').textContent = t.hints[state.mode];
+      document.getElementById('footer-text').textContent = t.footerText;
+      document.getElementById('problem-heading').textContent = t.problemHeading;
+      document.getElementById('total-marks-badge').textContent = t.totalMarks;
+
+      // Color legend
+      const legendEl = document.getElementById('color-legend');
+      legendEl.innerHTML = t.legendItems.map((it) => `
+        <span class="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${it.color}"></span>
+          <span>${it.label}</span>
+        </span>
+      `).join('');
+      renderMathIn(legendEl);
+
+      // Problem body
+      const probBody = document.getElementById('problem-body');
+      probBody.innerHTML = t.problemHTML;
+      renderMathIn(probBody);
+
+      // Quick Answers strip
+      const qaEl = document.getElementById('quick-answers');
+      qaEl.innerHTML = t.quickAnswers.map((q) => {
+        const bg = q.color === 'indigo'
+          ? 'bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-900'
+          : 'bg-teal-50/80 dark:bg-teal-950/40 border-teal-200 dark:border-teal-900';
+        const tx = q.color === 'indigo' ? 'text-indigo-700 dark:text-indigo-300' : 'text-teal-700 dark:text-teal-300';
+        return `
+          <div class="rounded-2xl border ${bg} px-4 py-2.5 shadow-sm flex flex-col justify-center">
+            <span class="text-[11px] font-bold uppercase tracking-wider ${tx}">${q.badge}</span>
+            <div class="text-sm sm:text-base font-bold mt-0.5 text-slate-900 dark:text-white">$${q.tex}$</div>
+          </div>
+        `;
+      }).join('');
+      renderMathIn(qaEl);
+
+      // Mode tabs
+      const tabsEl = document.getElementById('mode-tabs');
+      tabsEl.innerHTML = t.tabs.map((tb) => {
+        const active = tb.id === state.mode;
+        return `
+          <button data-mode="${tb.id}" type="button" role="tab" aria-selected="${active}"
+            class="mode-tab-btn px-2 py-2 rounded-xl text-center transition cursor-pointer border ${
+              active
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+            }">
+            <div class="text-xs font-extrabold leading-tight">${tb.short}</div>
+            <div class="text-[10px] ${active ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'} truncate mt-0.5">${tb.desc}</div>
+          </button>
+        `;
+      }).join('');
+      tabsEl.querySelectorAll('.mode-tab-btn').forEach((btn) => {
+        btn.onclick = () => switchMode(btn.dataset.mode, 0, true);
+      });
+
+      // Solution cards
+      const accentMap = {
+        amber: 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200',
+        violet: 'bg-violet-100 dark:bg-violet-900/50 text-violet-800 dark:text-violet-200',
+        teal: 'bg-teal-100 dark:bg-teal-900/50 text-teal-800 dark:text-teal-200',
+        indigo: 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-200'
+      };
+      const solEl = document.getElementById('solutions-container');
+      solEl.innerHTML = t.solutions.map((s) => `
+        <article id="${s.id}" data-step-id="${s.id}" data-mode="${s.mode}" data-target-stage="${s.targetStage}"
+          class="step-card bg-white dark:bg-slate-900 rounded-2xl border-2 border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden cursor-pointer ${state.activeStepId === s.id ? 'active-step' : ''}">
+          <div class="px-4 sm:px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/50 dark:bg-slate-800/30">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${accentMap[s.accent]}">${s.badge}</span>
+              <span class="text-[11px] font-semibold text-slate-400 dark:text-slate-500">${s.marks}</span>
+            </div>
+            <button type="button" data-play-mode="${s.mode}" data-play-step="${s.id}"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800 transition cursor-pointer">
+              ▶ ${t.controls.play}
+            </button>
+          </div>
+          <div class="p-4 sm:p-5 space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white leading-snug">${s.title}</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 -mt-1">${s.summary}</p>
+            <div class="space-y-2">${s.body}</div>
+            <details ${state.notesExpanded ? 'open' : ''} class="step-note rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 px-3.5 py-2.5 text-xs">
+              <summary class="font-bold text-slate-700 dark:text-slate-200 cursor-pointer select-none">💡 ${s.noteTitle}</summary>
+              <p class="mt-2 leading-relaxed text-slate-600 dark:text-slate-300">${s.note}</p>
+            </details>
+          </div>
+        </article>
+      `).join('');
+      renderMathIn(solEl);
+
+      // Step card click syncs to animation studio
+      solEl.querySelectorAll('.step-card').forEach((card) => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('details')) return; // let details toggle normally
+          const playBtn = e.target.closest('button[data-play-mode]');
+          state.activeStepId = card.dataset.stepId;
+          solEl.querySelectorAll('.step-card').forEach((c) => c.classList.toggle('active-step', c === card));
+          if (playBtn) {
+            switchMode(playBtn.dataset.playMode, 0, true);
+            if (window.innerWidth < 1024) {
+              document.getElementById('interactive-lab').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          } else {
+            switchMode(card.dataset.mode, Number(card.dataset.targetStage), false);
+          }
+        });
+      });
+
+      renderControls();
+      updateCanvasOverlay();
+      updateLiveMetrics();
+    }
+
+    function switchMode(newMode, startStage = 0, autoPlay = true) {
+      state.mode = newMode;
+      state.stage = startStage;
+      state.animProgress = autoPlay ? 0 : 1;
+      state.playing = autoPlay;
+
+      if (newMode === 'b2') {
+        state.shear = startStage >= 2 ? 1 : 0;
+        if (startStage === 3) state.shear = 1;
+      }
+      if (newMode === 'a2') {
+        const m = computeTriMetrics(state.tri);
+        if (startStage === 3) { state.kA = m.kAExact; state.kB = m.kBExact; }
+      }
+
+      // Toggle 2D vs Three.js 3D viewport
+      const useThree = newMode === 'b1' && state.threeReady;
+      canvas2d.classList.toggle('hidden', useThree);
+      canvas3dWrap.classList.toggle('hidden', !useThree);
+      document.getElementById('three-fallback-badge').classList.toggle('hidden', !(newMode === 'b1' && !state.threeReady));
+      document.getElementById('three-fallback-badge').textContent = I18N[state.lang].controls.fallbackNotice;
+
+      if (useThree) {
+        rebuildThreeGeometry();
+      }
+
+      document.getElementById('studio-hint-badge').textContent = I18N[state.lang].hints[newMode];
+
+      // Refresh tabs active styling
+      document.querySelectorAll('.mode-tab-btn').forEach((btn) => {
+        const active = btn.dataset.mode === newMode;
+        btn.setAttribute('aria-selected', active);
+        btn.className = `mode-tab-btn px-2 py-2 rounded-xl text-center transition cursor-pointer border ${
+          active
+            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+        }`;
+        const sub = btn.querySelector('div:nth-child(2)');
+        if (sub) sub.className = `text-[10px] ${active ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'} truncate mt-0.5`;
+      });
+
+      renderControls();
+      updateCanvasOverlay();
+      updateLiveMetrics();
+    }
+
+    // =========================================================================
+    // 12. INTERACTION HANDLERS (Mouse & Touch Dragging for 2D & 3D Orbit)
+    // =========================================================================
+    function getPointerPos(el, e) {
+      const rect = el.getBoundingClientRect();
+      const src = e.touches && e.touches.length ? e.touches[0] : (e.changedTouches && e.changedTouches.length ? e.changedTouches[0] : e);
+      return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+    }
+
+    function hitTest2DVertex(pos) {
+      if (state.mode !== 'a1' && state.mode !== 'a2') return null;
+      const rect = canvas2d.getBoundingClientRect();
+      const vp = get2DViewport(rect.width, rect.height);
+      const keys = ['A', 'B', 'C', 'O'];
+      let best = null;
+      let bestDist = 28; // generous touch hit target
+      for (const k of keys) {
+        const sp = vp.toScreen(state.tri[k]);
+        const d = Math.hypot(pos.x - sp.x, pos.y - sp.y);
+        if (d < bestDist) {
+          bestDist = d;
+          best = k;
+        }
+      }
+      return best;
+    }
+
+    function on2DDown(e) {
+      const pos = getPointerPos(canvas2d, e);
+      if (state.mode === 'b1' && !state.threeReady) {
+        state.dragging3D = true;
+        state.lastPointer = pos;
+        canvas2d.classList.add('dragging-active');
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+      const hit = hitTest2DVertex(pos);
+      if (hit) {
+        state.draggingPoint = hit;
+        canvas2d.classList.add('dragging-active');
+        if (e.cancelable) e.preventDefault();
+      }
+    }
+
+    function on2DMove(e) {
+      const pos = getPointerPos(canvas2d, e);
+      if (state.dragging3D && state.mode === 'b1' && !state.threeReady) {
+        const dx = pos.x - state.lastPointer.x;
+        const dy = pos.y - state.lastPointer.y;
+        state.orbit.targetTheta -= dx * 0.01;
+        state.orbit.targetPhi = Math.max(0.08, Math.min(1.55, state.orbit.targetPhi - dy * 0.01));
+        state.lastPointer = pos;
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+      if (!state.draggingPoint) {
+        const hit = hitTest2DVertex(pos);
+        canvas2d.style.cursor = hit ? 'grab' : 'default';
+        return;
+      }
+      if (e.cancelable) e.preventDefault();
+      const rect = canvas2d.getBoundingClientRect();
+      const vp = get2DViewport(rect.width, rect.height);
+      const wp = vp.toWorld(pos.x, pos.y);
+      // Clamp gracefully inside viewport world bounds
+      const nx = Math.max(-5.0, Math.min(5.0, wp.x));
+      const ny = Math.max(-2.9, Math.min(2.9, wp.y));
+
+      // Guard against degenerate collinear triangle if dragging A, B, or C
+      const candidate = { ...state.tri, [state.draggingPoint]: { x: nx, y: ny } };
+      const cm = computeTriMetrics(candidate);
+      if (state.draggingPoint === 'O' || cm.area > 1.2) {
+        state.tri[state.draggingPoint] = { x: nx, y: ny };
+        if (state.mode === 'a2') {
+          const m = computeTriMetrics(state.tri);
+          state.kA = Math.min(1, Math.max(0, state.kA));
+          state.kB = Math.min(1, Math.max(0, state.kB));
+          if (state.stage === 3) { state.kA = m.kAExact; state.kB = m.kBExact; }
+        }
+        const now = performance.now();
+        if (now - state.lastMetricsUpdate > 45) {
+          state.lastMetricsUpdate = now;
+          updateLiveMetrics();
+          updateCanvasOverlay();
+        }
+      }
+    }
+
+    function on2DUp() {
+      if (state.draggingPoint) {
+        updateLiveMetrics();
+        updateCanvasOverlay();
+      }
+      state.draggingPoint = null;
+      state.dragging3D = false;
+      canvas2d.classList.remove('dragging-active');
+    }
+
+    canvas2d.addEventListener('mousedown', on2DDown);
+    window.addEventListener('mousemove', on2DMove);
+    window.addEventListener('mouseup', on2DUp);
+    canvas2d.addEventListener('touchstart', on2DDown, { passive: false });
+    canvas2d.addEventListener('touchmove', on2DMove, { passive: false });
+    window.addEventListener('touchend', on2DUp);
+    canvas2d.addEventListener('wheel', (e) => {
+      if (state.mode !== 'b1' || state.threeReady) return;
+      e.preventDefault();
+      state.orbit.targetRadius = Math.max(38, Math.min(125, state.orbit.targetRadius + e.deltaY * 0.04));
+    }, { passive: false });
+
+    // 3D Orbit events on Three.js canvas
+    function on3DDown(e) {
+      state.dragging3D = true;
+      state.lastPointer = getPointerPos(canvas3d, e);
+      canvas3d.classList.add('dragging-active');
+      if (e.cancelable) e.preventDefault();
+    }
+    function on3DMove(e) {
+      if (!state.dragging3D) return;
+      const pos = getPointerPos(canvas3d, e);
+      const dx = pos.x - state.lastPointer.x;
+      const dy = pos.y - state.lastPointer.y;
+      state.orbit.targetTheta -= dx * 0.008;
+      state.orbit.targetPhi = Math.max(0.06, Math.min(1.52, state.orbit.targetPhi - dy * 0.008));
+      state.lastPointer = pos;
+      if (e.cancelable) e.preventDefault();
+    }
+    function on3DUp() {
+      state.dragging3D = false;
+      canvas3d.classList.remove('dragging-active');
+    }
+    canvas3d.addEventListener('mousedown', on3DDown);
+    window.addEventListener('mousemove', on3DMove);
+    window.addEventListener('mouseup', on3DUp);
+    canvas3d.addEventListener('touchstart', on3DDown, { passive: false });
+    canvas3d.addEventListener('touchmove', on3DMove, { passive: false });
+    window.addEventListener('touchend', on3DUp);
+    canvas3d.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      state.orbit.targetRadius = Math.max(38, Math.min(125, state.orbit.targetRadius + e.deltaY * 0.04));
+    }, { passive: false });
+
+    // =========================================================================
+    // 13. RESIZE HANDLING & MAIN ANIMATION LOOP
+    // =========================================================================
+    function resizeCanvas2D() {
+      const parent = canvas2d.parentElement;
+      if (!parent) return;
+      const rect = parent.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(10, Math.floor(rect.width));
+      const h = Math.max(10, Math.floor(rect.height));
+      if (canvas2d.width !== Math.floor(w * dpr) || canvas2d.height !== Math.floor(h * dpr)) {
+        canvas2d.width = Math.floor(w * dpr);
+        canvas2d.height = Math.floor(h * dpr);
+        ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      return { w, h };
+    }
+
+    function animate(now) {
+      if (!state.lastTime) state.lastTime = now;
+      const dt = Math.min(0.05, (now - state.lastTime) / 1000);
+      state.lastTime = now;
+
+      // Advance active stage animation automatically when playing
+      if (state.playing) {
+        const speed = state.mode === 'b2' && state.stage === 2 ? 0.36 : 0.42;
+        state.animProgress += dt * speed;
+        if (state.animProgress >= 1) {
+          if (state.stage < 3) {
+            state.stage += 1;
+            state.animProgress = 0;
+            if (state.mode === 'b1' && state.threeReady) rebuildThreeGeometry();
+            if (state.mode === 'a2' && state.stage === 3) {
+              const m = computeTriMetrics(state.tri);
+              state.kA = m.kAExact;
+              state.kB = m.kBExact;
+            }
+            if (state.mode === 'b2' && state.stage >= 3) {
+              state.shear = 1;
+            }
+            updateCanvasOverlay();
+            renderControls();
+          } else {
+            state.animProgress = 1;
+            state.playing = false;
+            renderControls();
+          }
+        }
+        // Keep shear slider readout visually synced during auto-shear
+        if (state.mode === 'b2' && state.stage === 2) {
+          const val = easeInOut(state.animProgress);
+          const sEl = document.getElementById('slider-shear');
+          const rEl = document.getElementById('shear-readout');
+          if (sEl) sEl.value = val;
+          if (rEl) rEl.textContent = `${Math.round(val * 100)}%`;
+        }
+      }
+
+      // Render active viewport
+      if (state.mode === 'b1' && state.threeReady) {
+        renderModeB1Three();
+      } else {
+        const dims = resizeCanvas2D();
+        if (dims) {
+          if (state.mode === 'a1') renderModeA1(dims.w, dims.h);
+          else if (state.mode === 'a2') renderModeA2(dims.w, dims.h);
+          else if (state.mode === 'b2') renderModeB2(dims.w, dims.h);
+          else renderModeB1Fallback(dims.w, dims.h);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    // Header buttons: Language Toggle, Theme Toggle, Expand/Collapse Notes
+    document.getElementById('lang-toggle-btn').addEventListener('click', () => {
+      state.lang = state.lang === 'en' ? 'zh' : 'en';
+      renderAllContent();
+      showToast(state.lang === 'zh' ? '已切換至繁體中文版' : 'Switched to English version');
+    });
+
+    document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      if (state.threeReady) rebuildThreeGeometry();
+    });
+
+    document.getElementById('toggle-all-btn').addEventListener('click', () => {
+      state.notesExpanded = !state.notesExpanded;
+      document.querySelectorAll('.step-note').forEach((d) => { d.open = state.notesExpanded; });
+      document.getElementById('toggle-all-btn').textContent = state.notesExpanded
+        ? I18N[state.lang].collapseAll
+        : I18N[state.lang].expandAll;
+    });
+
+    // ResizeObserver for smooth pane resizing inside split collaborative editor
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => resizeCanvas2D());
+      ro.observe(canvas2d.parentElement);
+    } else {
+      window.addEventListener('resize', resizeCanvas2D);
+    }
+
+    // Start cleanly after window loads (ensures deferred KaTeX scripts & Three.js are ready)
+    window.addEventListener('load', () => {
+      initThree();
+      renderAllContent();
+      resizeCanvas2D();
+      // Retry KaTeX render once after a tiny delay just in case fonts/scripts settled slowly
+      setTimeout(() => {
+        renderMathIn(document.body);
+      }, 250);
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>
